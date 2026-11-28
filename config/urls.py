@@ -5,6 +5,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 # Each feature adds its app here.
 api_v1_patterns = [
     path("", include("accounts.urls")),
+    path("", include("farmers.urls")),
 ]
 
 urlpatterns = [

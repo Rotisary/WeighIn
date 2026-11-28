@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     'django_filters',
     'drf_spectacular',
     'accounts',
+    'farmers',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

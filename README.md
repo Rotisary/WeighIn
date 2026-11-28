@@ -115,6 +115,20 @@ token to get a new access token.
 
 Roles: `ADMIN`, `RECEIVING_OFFICER`, `QUALITY_INSPECTOR`.
 
+## Farmers
+
+| Endpoint | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/farmers/` | admin, receiving officer (active farmers only) | List farmers (`?search=`, `?state=`, `?lga=`, `?gender=`, `?is_active=`) |
+| `POST /api/v1/farmers/` | admin | Register a farmer; a `FARM-YYYY-NNNNN` code is generated |
+| `GET /api/v1/farmers/{id}/` | admin, receiving officer | Get one farmer |
+| `PATCH /api/v1/farmers/{id}/` | admin | Update a farmer's details |
+| `POST /api/v1/farmers/{id}/deactivate/` | admin | Deactivate a farmer (farmers are never deleted) |
+
+Phone numbers must be Nigerian mobile numbers (`08031234567`, `2348031234567`
+or `+2348031234567`) and are stored as `+2348031234567`. `?search=` matches
+names, the farmer code, or the stored phone number (for example `8031234567`).
+
 ## Running tests
 
 ```bash
