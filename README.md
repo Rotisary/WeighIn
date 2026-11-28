@@ -160,6 +160,8 @@ A delivery is addressed by its reference, for example
 | `POST /api/v1/deliveries/{reference}/quality-assessment/` | quality inspector | Record the assessment (`moisture_content`, `foreign_matter_percentage`, `damaged_produce_percentage`, `quality_grade`, `assessment_result`, `remarks`) |
 | `GET /api/v1/deliveries/{reference}/quality-assessment/` | all roles (see visibility) | Get the assessment |
 | `POST /api/v1/deliveries/{reference}/return/` | admin, receiving officer | Mark a rejected delivery as returned to the farmer (optional `remarks`) |
+| `POST /api/v1/deliveries/{reference}/warehouse-intake/` | admin, receiving officer | Store an accepted delivery (`warehouse`, `quantity_stored`, optional `storage_date`, `remarks`) |
+| `GET /api/v1/deliveries/{reference}/warehouse-intake/` | all roles (see visibility) | Get the warehouse intake |
 
 Visibility: admins see every delivery; receiving officers see the deliveries
 they registered plus accepted deliveries; quality inspectors see deliveries
@@ -188,6 +190,21 @@ and only after it has been weighed.
 
 The status cannot be set directly. It changes only when the matching workflow
 operation succeeds, and every change is recorded in the timeline.
+
+## Warehouses
+
+| Endpoint | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/warehouses/` | admin, receiving officer (active warehouses only) | List warehouses (`?search=`, `?is_active=`) |
+| `POST /api/v1/warehouses/` | admin | Register a warehouse (`name`, `location`, `description`) |
+| `GET /api/v1/warehouses/{id}/` | admin, receiving officer | Get one warehouse |
+| `PATCH /api/v1/warehouses/{id}/` | admin | Update a warehouse |
+| `POST /api/v1/warehouses/{id}/deactivate/` | admin | Deactivate a warehouse; inactive warehouses cannot receive stock |
+| `GET /api/v1/warehouses/{id}/intakes/` | admin | Deliveries stored in the warehouse (intake history) |
+
+Only `ACCEPTED` deliveries can be stored, once, in an active warehouse, and the
+quantity stored cannot exceed the delivery's net weight. Storing moves the
+delivery to `STORED`. Rejected and returned deliveries can never be stored.
 
 ## Running tests
 

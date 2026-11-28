@@ -1,4 +1,3 @@
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import generics, status, viewsets
@@ -6,7 +5,6 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
-from accounts.models import User
 from accounts.permissions import IsAdmin, IsQualityInspector, IsReceivingOfficer
 
 from . import services
@@ -24,22 +22,6 @@ from .serializers import (
 )
 
 Status = Delivery.Status
-
-
-def deliveries_visible_to(user):
-    """Deliveries a user may see. Anything else is reported as not found."""
-    deliveries = Delivery.objects.select_related("farmer", "crop", "received_by")
-    role = getattr(user, "role", None)
-
-    if role == User.Role.ADMIN:
-        return deliveries
-    if role == User.Role.RECEIVING_OFFICER:
-        return deliveries.filter(Q(received_by=user) | Q(status=Status.ACCEPTED))
-    if role == User.Role.QUALITY_INSPECTOR:
-        return deliveries.filter(
-            Q(status=Status.AWAITING_INSPECTION) | Q(quality_assessment__inspected_by=user)
-        )
-    return deliveries.none()
 
 
 @extend_schema_view(
@@ -72,7 +54,7 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         return [(IsAdmin | IsReceivingOfficer | IsQualityInspector)()]
 
     def get_queryset(self):
-        return deliveries_visible_to(self.request.user)
+        return Delivery.objects.visible_to(self.request.user)
 
     def get_serializer_class(self):
         if self.action == "create":

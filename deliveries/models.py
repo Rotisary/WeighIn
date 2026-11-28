@@ -2,7 +2,26 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 
+from accounts.models import User
 from agriculture.models import Unit
+
+
+class DeliveryQuerySet(models.QuerySet):
+    def visible_to(self, user):
+        """Deliveries a user may see. Anything else is reported as not found."""
+        deliveries = self.select_related("farmer", "crop", "received_by")
+        role = getattr(user, "role", None)
+
+        if role == User.Role.ADMIN:
+            return deliveries
+        if role == User.Role.RECEIVING_OFFICER:
+            return deliveries.filter(Q(received_by=user) | Q(status=Delivery.Status.ACCEPTED))
+        if role == User.Role.QUALITY_INSPECTOR:
+            return deliveries.filter(
+                Q(status=Delivery.Status.AWAITING_INSPECTION)
+                | Q(quality_assessment__inspected_by=user)
+            )
+        return deliveries.none()
 
 
 class Delivery(models.Model):
@@ -36,6 +55,8 @@ class Delivery(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = DeliveryQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]

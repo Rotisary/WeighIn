@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'farmers',
     'agriculture',
     'deliveries',
+    'warehouse',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

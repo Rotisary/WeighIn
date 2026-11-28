@@ -129,3 +129,10 @@ def make_assessed_delivery(make_weighed_delivery, quality_inspector):
         return delivery
 
     return _make_assessed_delivery
+
+
+@pytest.fixture
+def warehouse(db):
+    from warehouse.models import Warehouse
+
+    return Warehouse.objects.create(name="Main Maize Warehouse", location="Zaria")
