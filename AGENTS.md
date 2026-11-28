@@ -56,17 +56,18 @@ Run from the project root with the virtual environment active
 Git Bash).
 
 - Install dependencies: `pip install -r requirements.txt`
-- Dev server: `python manage.py runserver` (http://127.0.0.1:8000)
+- Environment: copy `.env.example` to `.env` and set `SECRET_KEY` (see README)
+- Dev server: `python manage.py runserver` (http://127.0.0.1:8000, Swagger UI at `/api/docs/`)
 - System check: `python manage.py check`
 - Create migrations: `python manage.py makemigrations`
 - Apply migrations: `python manage.py migrate`
 - Admin user: `python manage.py createsuperuser`
+- Test: `pytest`
 
 There is no build step, and no lint, format, or typecheck tool is configured.
 
-No test command is configured yet, so tests are not a required gate. Adding one
-(for example pytest with pytest-django) is an explicit setup task; when it is
-added, document it here as `Test`.
+`pytest` is the test gate: logic-bearing changes ship with passing tests, and the
+suite must be green before a step is approved or work is committed.
 
 ## Commits
 
