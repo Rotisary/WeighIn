@@ -129,6 +129,19 @@ Phone numbers must be Nigerian mobile numbers (`08031234567`, `2348031234567`
 or `+2348031234567`) and are stored as `+2348031234567`. `?search=` matches
 names, the farmer code, or the stored phone number (for example `8031234567`).
 
+## Crops
+
+| Endpoint | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/crops/` | admin, receiving officer (active crops only) | List crops (`?search=`, `?category=`, `?is_active=`) |
+| `POST /api/v1/crops/` | admin | Register a crop (`name`, `category`, `description`, `default_unit`) |
+| `GET /api/v1/crops/{id}/` | admin, receiving officer | Get one crop |
+| `PATCH /api/v1/crops/{id}/` | admin | Update a crop |
+| `POST /api/v1/crops/{id}/deactivate/` | admin | Deactivate a crop; inactive crops cannot be used for new deliveries |
+
+Crop names are unique regardless of case. All quantities are in kilograms
+(`KG`).
+
 ## Running tests
 
 ```bash

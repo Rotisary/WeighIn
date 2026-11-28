@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'drf_spectacular',
     'accounts',
     'farmers',
+    'agriculture',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

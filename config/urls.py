@@ -6,6 +6,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 api_v1_patterns = [
     path("", include("accounts.urls")),
     path("", include("farmers.urls")),
+    path("", include("agriculture.urls")),
 ]
 
 urlpatterns = [
