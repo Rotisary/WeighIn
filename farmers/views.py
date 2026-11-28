@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from accounts.models import User
 from accounts.permissions import IsAdmin, IsReceivingOfficer
 from deliveries.serializers import DeliverySerializer
+from payments.serializers import FarmerPaymentSerializer
 
 from . import services
 from .filters import FarmerFilter
@@ -57,3 +58,13 @@ class FarmerViewSet(viewsets.ModelViewSet):
         deliveries = farmer.deliveries.select_related("farmer", "crop", "received_by")
         page = self.paginate_queryset(deliveries)
         return self.get_paginated_response(DeliverySerializer(page, many=True).data)
+
+    @extend_schema(
+        responses=FarmerPaymentSerializer(many=True), summary="List a farmer's payment history"
+    )
+    @action(detail=True, methods=["get"], filterset_class=None, search_fields=[])
+    def payments(self, request, pk=None):
+        farmer = self.get_object()
+        payments = farmer.payments.select_related("delivery", "farmer", "created_by")
+        page = self.paginate_queryset(payments)
+        return self.get_paginated_response(FarmerPaymentSerializer(page, many=True).data)

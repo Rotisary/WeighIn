@@ -136,3 +136,22 @@ def warehouse(db):
     from warehouse.models import Warehouse
 
     return Warehouse.objects.create(name="Main Maize Warehouse", location="Zaria")
+
+
+@pytest.fixture
+def make_stored_delivery(make_assessed_delivery, warehouse, admin_user):
+    """An accepted delivery stored in full in the default warehouse."""
+    from warehouse.services import record_warehouse_intake
+
+    def _make_stored_delivery(**weighed_fields):
+        delivery = make_assessed_delivery(**weighed_fields)
+        record_warehouse_intake(
+            delivery=delivery,
+            user=admin_user,
+            warehouse=warehouse,
+            quantity_stored=delivery.weighing.net_weight,
+        )
+        delivery.refresh_from_db()
+        return delivery
+
+    return _make_stored_delivery

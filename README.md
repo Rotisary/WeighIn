@@ -208,6 +208,24 @@ quantity stored cannot exceed the delivery's net weight. Storing moves the
 delivery to `STORED`. Rejected and returned deliveries can never be stored.
 Inventory is calculated from intake records, so only stored deliveries count.
 
+## Farmer payments (administrators only)
+
+WeighIn records what is owed to farmers. It does not move money: marking a
+payment as paid records that the farmer was paid outside the system.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/payments/` | List payments (`?status=PENDING` for outstanding payments, `?status=PAID`, `?farmer=`, `?payment_date_after=`, `?payment_date_before=`, `?search=<payment or delivery reference>`) |
+| `POST /api/v1/payments/` | Create a payment record (`delivery` reference, `price_per_unit` in Naira per kg, optional `remarks`) |
+| `GET /api/v1/payments/{reference}/` | Get one payment, for example `/api/v1/payments/PAY-2026-00001/` |
+| `POST /api/v1/payments/{reference}/mark-paid/` | Record that a pending payment was paid; sets today's `payment_date` |
+| `GET /api/v1/payments/summary/` | Outstanding (pending) and completed (paid) counts and amounts; accepts the list filters |
+| `GET /api/v1/farmers/{id}/payments/` | A farmer's payment history |
+
+Payments can only be created for `ACCEPTED` or `STORED` deliveries, once per
+delivery. The accepted quantity is the delivery's net weight and the total is
+`accepted_quantity x price_per_unit`, both calculated by the server.
+
 ## Running tests
 
 ```bash

@@ -9,6 +9,7 @@ api_v1_patterns = [
     path("", include("agriculture.urls")),
     path("", include("deliveries.urls")),
     path("", include("warehouse.urls")),
+    path("", include("payments.urls")),
 ]
 
 urlpatterns = [
