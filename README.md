@@ -48,7 +48,18 @@ quality inspector.
    Paste the generated key into `.env` as `SECRET_KEY='<key>'` (keep the
    quotes).
 
-4. Start the development server:
+4. Set up the database (SQLite, `db.sqlite3` in the project root) and create
+   an administrator account:
+
+   ```bash
+   python manage.py migrate
+   python manage.py createsuperuser
+   ```
+
+   `createsuperuser` asks for an email, first name, last name and password, and
+   creates a user with the `ADMIN` role.
+
+5. Start the development server:
 
    ```bash
    python manage.py runserver
@@ -62,6 +73,8 @@ quality inspector.
 | `DEBUG` | no | `False` | Debug mode (`True` for development) |
 | `ALLOWED_HOSTS` | no | empty | Comma-separated host names |
 | `DATABASE_URL` | no | SQLite file `db.sqlite3` | Database URL; PostgreSQL only when deployed |
+| `JWT_ACCESS_MINUTES` | no | `60` | Access token lifetime in minutes |
+| `JWT_REFRESH_DAYS` | no | `1` | Refresh token lifetime in days |
 
 ## API documentation
 
@@ -69,6 +82,26 @@ quality inspector.
 - OpenAPI schema: http://127.0.0.1:8000/api/schema/
 
 All API endpoints live under `/api/v1/`.
+
+## Authentication
+
+Log in with email and password to get a JWT pair:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/auth/login/   -H "Content-Type: application/json"   -d '{"email": "admin@example.com", "password": "<password>"}'
+```
+
+Send the `access` token on every other request as
+`Authorization: Bearer <access>`. In Swagger UI, click **Authorize** and paste
+the access token. Use `POST /api/v1/auth/token/refresh/` with the `refresh`
+token to get a new access token.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/auth/login/` | Email + password -> `access` and `refresh` tokens |
+| `POST /api/v1/auth/token/refresh/` | Refresh token -> new access token |
+| `GET /api/v1/auth/me/` | The logged-in user's account |
+| `POST /api/v1/auth/change-password/` | Change your password (`current_password`, `new_password`) |
 
 ## Running tests
 
@@ -78,6 +111,5 @@ pytest
 
 ## Coming in later features
 
-- Database setup and migration commands
 - Sample accounts for each user role
 - A walkthrough of the complete delivery workflow

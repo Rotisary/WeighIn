@@ -2,9 +2,10 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
-# Each feature adds its app here, for example:
-# path("farmers/", include("farmers.urls")),
-api_v1_patterns = []
+# Each feature adds its app here.
+api_v1_patterns = [
+    path("", include("accounts.urls")),
+]
 
 urlpatterns = [
     path("admin/", admin.site.urls),
