@@ -103,6 +103,18 @@ token to get a new access token.
 | `GET /api/v1/auth/me/` | The logged-in user's account |
 | `POST /api/v1/auth/change-password/` | Change your password (`current_password`, `new_password`) |
 
+## User management (administrators only)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/users/` | List users (`?role=`, `?is_active=`, `?search=`, `?ordering=`) |
+| `POST /api/v1/users/` | Create a user with `email`, `first_name`, `last_name`, `role`, `password` |
+| `GET /api/v1/users/{id}/` | Get one user |
+| `PATCH /api/v1/users/{id}/` | Update `email`, names or `role` |
+| `POST /api/v1/users/{id}/deactivate/` | Deactivate a user (users are never deleted) |
+
+Roles: `ADMIN`, `RECEIVING_OFFICER`, `QUALITY_INSPECTOR`.
+
 ## Running tests
 
 ```bash
