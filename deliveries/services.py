@@ -147,3 +147,13 @@ def submit_quality_assessment(
         new_status = Status.REJECTED
     change_status(delivery=delivery, new_status=new_status, user=user)
     return assessment
+
+
+@transaction.atomic
+def return_delivery(*, delivery: Delivery, user, remarks: str = "") -> Delivery:
+    """Record that rejected produce was handed back to the farmer."""
+    delivery = Delivery.objects.select_for_update().get(pk=delivery.pk)
+    if delivery.status != Status.REJECTED:
+        raise WorkflowError("Only a rejected delivery can be returned.")
+
+    return change_status(delivery=delivery, new_status=Status.RETURNED, user=user, note=remarks)

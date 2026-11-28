@@ -14,6 +14,7 @@ from .filters import DeliveryFilter
 from .models import Delivery, QualityAssessment, WeighingRecord
 from .serializers import (
     DeliveryCreateSerializer,
+    DeliveryReturnSerializer,
     DeliverySerializer,
     DeliveryStatusHistorySerializer,
     QualityAssessmentCreateSerializer,
@@ -66,6 +67,8 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             return [IsReceivingOfficer()]
         if self.action == "quality_assessment" and self.request.method == "POST":
             return [IsQualityInspector()]
+        if self.action == "return_delivery":
+            return [(IsAdmin | IsReceivingOfficer)()]
         return [(IsAdmin | IsReceivingOfficer | IsQualityInspector)()]
 
     def get_queryset(self):
@@ -152,6 +155,20 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         return Response(
             QualityAssessmentSerializer(assessment).data, status=status.HTTP_201_CREATED
         )
+
+    @extend_schema(
+        request=DeliveryReturnSerializer,
+        responses=DeliverySerializer,
+        summary="Mark a rejected delivery as returned to the farmer",
+    )
+    @action(detail=True, methods=["post"], url_path="return")
+    def return_delivery(self, request, delivery_reference=None):
+        serializer = DeliveryReturnSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        delivery = services.return_delivery(
+            delivery=self.get_object(), user=request.user, **serializer.validated_data
+        )
+        return Response(DeliverySerializer(delivery).data)
 
 
 @extend_schema(summary="List deliveries awaiting quality inspection (oldest first)")

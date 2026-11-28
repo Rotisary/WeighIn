@@ -159,6 +159,7 @@ A delivery is addressed by its reference, for example
 | `GET /api/v1/quality-assessments/pending/` | quality inspector, admin | Deliveries awaiting inspection, oldest first |
 | `POST /api/v1/deliveries/{reference}/quality-assessment/` | quality inspector | Record the assessment (`moisture_content`, `foreign_matter_percentage`, `damaged_produce_percentage`, `quality_grade`, `assessment_result`, `remarks`) |
 | `GET /api/v1/deliveries/{reference}/quality-assessment/` | all roles (see visibility) | Get the assessment |
+| `POST /api/v1/deliveries/{reference}/return/` | admin, receiving officer | Mark a rejected delivery as returned to the farmer (optional `remarks`) |
 
 Visibility: admins see every delivery; receiving officers see the deliveries
 they registered plus accepted deliveries; quality inspectors see deliveries

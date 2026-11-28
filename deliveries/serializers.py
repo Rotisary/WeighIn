@@ -177,3 +177,7 @@ class QualityAssessmentCreateSerializer(serializers.Serializer):
                 {"assessment_result": "A REJECTED grade must have a FAILED result."}
             )
         return attrs
+
+
+class DeliveryReturnSerializer(serializers.Serializer):
+    remarks = serializers.CharField(required=False, allow_blank=True, default="")
