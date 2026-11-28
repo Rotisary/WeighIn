@@ -8,12 +8,27 @@ attribution.
 
 ## What this is
 
-**WeighIn** - a Django REST API backend.
-
-> TODO: one-line description of what WeighIn does and who it is for.
+**WeighIn** - Agricultural Produce Delivery and Quality Assessment Management
+System. A backend-only REST API (MVP) that lets an agro-processing company's
+staff register farmers, record produce deliveries, weigh them, run quality
+inspections, store accepted produce in warehouses, return rejected produce, and
+track payments owed to farmers. Three staff roles: admin, receiving officer,
+quality inspector.
 
 Stack: Python 3.13, Django 6.1, Django REST Framework, SimpleJWT,
-drf-spectacular, django-environ, SQLite for local development.
+drf-spectacular (Swagger UI at `/api/docs/`), django-environ. SQLite for all
+development; PostgreSQL only when deploying.
+
+## How to write code here
+
+- Keep it simple and straightforward: KISS, DRY and SOLID, applied
+  pragmatically. Readable, obvious code beats fancy or clever code.
+- Business operations live in plain service functions (`services.py`); views
+  stay thin; serializers validate and shape data.
+- Delivery status changes only through workflow operations, never by editing
+  the status field.
+- No Celery, Redis, Docker, microservices or external integrations. Do not
+  invent requirements beyond the spec.
 
 ## Proportional engineering
 
