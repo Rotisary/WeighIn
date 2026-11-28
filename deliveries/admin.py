@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Delivery, DeliveryStatusHistory, WeighingRecord
+from .models import Delivery, DeliveryStatusHistory, QualityAssessment, WeighingRecord
 
 
 class DeliveryStatusHistoryInline(admin.TabularInline):
@@ -38,4 +38,11 @@ class ReadOnlyAdmin(admin.ModelAdmin):
 @admin.register(WeighingRecord)
 class WeighingRecordAdmin(ReadOnlyAdmin):
     list_display = ["delivery", "gross_weight", "tare_weight", "net_weight", "weighed_by", "weighing_date"]
+    search_fields = ["delivery__delivery_reference"]
+
+
+@admin.register(QualityAssessment)
+class QualityAssessmentAdmin(ReadOnlyAdmin):
+    list_display = ["delivery", "quality_grade", "assessment_result", "inspected_by", "inspection_date"]
+    list_filter = ["assessment_result", "quality_grade"]
     search_fields = ["delivery__delivery_reference"]

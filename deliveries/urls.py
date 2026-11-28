@@ -1,8 +1,15 @@
+from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from .views import DeliveryViewSet
+from .views import DeliveryViewSet, PendingInspectionView
 
 router = SimpleRouter()
 router.register("deliveries", DeliveryViewSet, basename="delivery")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path(
+        "quality-assessments/pending/",
+        PendingInspectionView.as_view(),
+        name="quality-assessments-pending",
+    ),
+] + router.urls

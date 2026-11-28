@@ -1,6 +1,7 @@
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework import status, viewsets
+from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -10,11 +11,13 @@ from accounts.permissions import IsAdmin, IsQualityInspector, IsReceivingOfficer
 
 from . import services
 from .filters import DeliveryFilter
-from .models import Delivery, WeighingRecord
+from .models import Delivery, QualityAssessment, WeighingRecord
 from .serializers import (
     DeliveryCreateSerializer,
     DeliverySerializer,
     DeliveryStatusHistorySerializer,
+    QualityAssessmentCreateSerializer,
+    QualityAssessmentSerializer,
     WeighingCreateSerializer,
     WeighingRecordSerializer,
 )
@@ -32,7 +35,9 @@ def deliveries_visible_to(user):
     if role == User.Role.RECEIVING_OFFICER:
         return deliveries.filter(Q(received_by=user) | Q(status=Status.ACCEPTED))
     if role == User.Role.QUALITY_INSPECTOR:
-        return deliveries.filter(status=Status.AWAITING_INSPECTION)
+        return deliveries.filter(
+            Q(status=Status.AWAITING_INSPECTION) | Q(quality_assessment__inspected_by=user)
+        )
     return deliveries.none()
 
 
@@ -59,6 +64,8 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             return [IsReceivingOfficer()]
         if self.action == "weighing" and self.request.method == "POST":
             return [IsReceivingOfficer()]
+        if self.action == "quality_assessment" and self.request.method == "POST":
+            return [IsQualityInspector()]
         return [(IsAdmin | IsReceivingOfficer | IsQualityInspector)()]
 
     def get_queryset(self):
@@ -112,3 +119,52 @@ class DeliveryViewSet(viewsets.ModelViewSet):
             delivery=delivery, user=request.user, **serializer.validated_data
         )
         return Response(WeighingRecordSerializer(weighing).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        methods=["GET"],
+        responses=QualityAssessmentSerializer,
+        summary="Get a delivery's quality assessment",
+    )
+    @extend_schema(
+        methods=["POST"],
+        request=QualityAssessmentCreateSerializer,
+        responses={201: QualityAssessmentSerializer},
+        summary="Record the quality assessment of a weighed delivery",
+    )
+    @action(detail=True, methods=["get", "post"], url_path="quality-assessment")
+    def quality_assessment(self, request, delivery_reference=None):
+        if request.method == "GET":
+            delivery = self.get_object()
+            try:
+                assessment = delivery.quality_assessment
+            except QualityAssessment.DoesNotExist:
+                raise NotFound("This delivery has not been assessed yet.")
+            return Response(QualityAssessmentSerializer(assessment).data)
+
+        # Inspectors may act on any delivery; the service explains why one is
+        # not ready (for example, not weighed yet) instead of hiding it.
+        delivery = get_object_or_404(Delivery, delivery_reference=delivery_reference)
+        serializer = QualityAssessmentCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        assessment = services.submit_quality_assessment(
+            delivery=delivery, user=request.user, **serializer.validated_data
+        )
+        return Response(
+            QualityAssessmentSerializer(assessment).data, status=status.HTTP_201_CREATED
+        )
+
+
+@extend_schema(summary="List deliveries awaiting quality inspection (oldest first)")
+class PendingInspectionView(generics.ListAPIView):
+    serializer_class = DeliverySerializer
+    permission_classes = [IsAdmin | IsQualityInspector]
+    filterset_class = None
+    search_fields = []
+    ordering_fields = []
+
+    def get_queryset(self):
+        return (
+            Delivery.objects.select_related("farmer", "crop", "received_by")
+            .filter(status=Status.AWAITING_INSPECTION)
+            .order_by("created_at", "id")
+        )

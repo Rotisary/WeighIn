@@ -216,3 +216,18 @@ def test_deliveries_cannot_be_edited_or_deleted(officer_client, make_delivery):
 
 def test_anonymous_is_rejected(api_client):
     assert api_client.get(DELIVERIES_URL).status_code == 401
+
+
+def test_quality_inspector_also_sees_deliveries_they_assessed(
+    api_client, make_assessed_delivery, quality_inspector, make_user
+):
+    assessed = make_assessed_delivery()
+    api_client.force_authenticate(quality_inspector)
+
+    response = api_client.get(DELIVERIES_URL)
+
+    assert [d["delivery_reference"] for d in response.data["results"]] == [
+        assessed.delivery_reference
+    ]
+    api_client.force_authenticate(make_user("QUALITY_INSPECTOR"))
+    assert api_client.get(DELIVERIES_URL).data["count"] == 0

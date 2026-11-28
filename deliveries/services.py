@@ -5,7 +5,7 @@ from agriculture.models import Unit
 from common.exceptions import WorkflowError
 from common.references import next_reference
 
-from .models import Delivery, DeliveryStatusHistory, WeighingRecord
+from .models import Delivery, DeliveryStatusHistory, QualityAssessment, WeighingRecord
 
 Status = Delivery.Status
 
@@ -108,3 +108,42 @@ def record_weighing(
         note="Ready for quality inspection.",
     )
     return weighing
+
+
+@transaction.atomic
+def submit_quality_assessment(
+    *,
+    delivery: Delivery,
+    user,
+    moisture_content,
+    foreign_matter_percentage,
+    damaged_produce_percentage,
+    quality_grade: str,
+    assessment_result: str,
+    remarks: str = "",
+    inspection_date=None,
+) -> QualityAssessment:
+    """Record the inspector's decision and accept or reject the delivery."""
+    delivery = Delivery.objects.select_for_update().get(pk=delivery.pk)
+    if delivery.status == Status.REGISTERED:
+        raise WorkflowError("This delivery has not been weighed yet.")
+    if delivery.status != Status.AWAITING_INSPECTION:
+        raise WorkflowError("Only a delivery awaiting inspection can be assessed.")
+
+    assessment = QualityAssessment.objects.create(
+        delivery=delivery,
+        moisture_content=moisture_content,
+        foreign_matter_percentage=foreign_matter_percentage,
+        damaged_produce_percentage=damaged_produce_percentage,
+        quality_grade=quality_grade,
+        assessment_result=assessment_result,
+        remarks=remarks,
+        inspected_by=user,
+        inspection_date=inspection_date or timezone.localdate(),
+    )
+    if assessment_result == QualityAssessment.Result.PASSED:
+        new_status = Status.ACCEPTED
+    else:
+        new_status = Status.REJECTED
+    change_status(delivery=delivery, new_status=new_status, user=user)
+    return assessment

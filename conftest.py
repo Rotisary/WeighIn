@@ -105,3 +105,27 @@ def make_weighed_delivery(make_delivery, receiving_officer):
         return delivery
 
     return _make_weighed_delivery
+
+
+@pytest.fixture
+def make_assessed_delivery(make_weighed_delivery, quality_inspector):
+    """Weigh and assess a delivery: PASSED leaves it ACCEPTED, FAILED leaves it REJECTED."""
+    from decimal import Decimal
+
+    from deliveries.services import submit_quality_assessment
+
+    def _make_assessed_delivery(result="PASSED", grade=None, **weighed_fields):
+        delivery = make_weighed_delivery(**weighed_fields)
+        submit_quality_assessment(
+            delivery=delivery,
+            user=quality_inspector,
+            moisture_content=Decimal("12.00"),
+            foreign_matter_percentage=Decimal("2.00"),
+            damaged_produce_percentage=Decimal("1.00"),
+            quality_grade=grade or ("GRADE_A" if result == "PASSED" else "REJECTED"),
+            assessment_result=result,
+        )
+        delivery.refresh_from_db()
+        return delivery
+
+    return _make_assessed_delivery

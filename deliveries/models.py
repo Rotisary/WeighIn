@@ -98,3 +98,51 @@ class WeighingRecord(models.Model):
 
     def __str__(self):
         return f"Weighing for {self.delivery}"
+
+
+def percentage_check(field: str) -> models.CheckConstraint:
+    return models.CheckConstraint(
+        condition=Q(**{f"{field}__gte": 0, f"{field}__lte": 100}),
+        name=f"assessment_{field}_0_to_100",
+    )
+
+
+class QualityAssessment(models.Model):
+    class Grade(models.TextChoices):
+        GRADE_A = "GRADE_A", "Grade A"
+        GRADE_B = "GRADE_B", "Grade B"
+        GRADE_C = "GRADE_C", "Grade C"
+        REJECTED = "REJECTED", "Rejected"
+
+    class Result(models.TextChoices):
+        PASSED = "PASSED", "Passed"
+        FAILED = "FAILED", "Failed"
+
+    delivery = models.OneToOneField(
+        Delivery, on_delete=models.PROTECT, related_name="quality_assessment"
+    )
+    moisture_content = models.DecimalField(max_digits=5, decimal_places=2)
+    foreign_matter_percentage = models.DecimalField(max_digits=5, decimal_places=2)
+    damaged_produce_percentage = models.DecimalField(max_digits=5, decimal_places=2)
+    quality_grade = models.CharField(max_length=10, choices=Grade.choices)
+    assessment_result = models.CharField(max_length=10, choices=Result.choices)
+    remarks = models.TextField(blank=True)
+    inspected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    inspection_date = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            percentage_check("moisture_content"),
+            percentage_check("foreign_matter_percentage"),
+            percentage_check("damaged_produce_percentage"),
+            models.CheckConstraint(
+                condition=~Q(quality_grade="REJECTED", assessment_result="PASSED"),
+                name="assessment_rejected_grade_fails",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Assessment for {self.delivery}"

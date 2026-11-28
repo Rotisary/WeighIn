@@ -7,7 +7,7 @@ from agriculture.models import Unit
 from agriculture.serializers import CropSummarySerializer
 from farmers.serializers import FarmerSummarySerializer
 
-from .models import Delivery, DeliveryStatusHistory, WeighingRecord
+from .models import Delivery, DeliveryStatusHistory, QualityAssessment, WeighingRecord
 
 
 class DeliverySerializer(serializers.ModelSerializer):
@@ -126,5 +126,54 @@ class WeighingCreateSerializer(serializers.Serializer):
         if submitted_net is not None and submitted_net != gross - tare:
             raise serializers.ValidationError(
                 {"net_weight": "Net weight must equal gross weight minus tare weight."}
+            )
+        return attrs
+
+
+class QualityAssessmentSerializer(serializers.ModelSerializer):
+    delivery_reference = serializers.CharField(source="delivery.delivery_reference", read_only=True)
+    delivery_status = serializers.CharField(source="delivery.status", read_only=True)
+    inspected_by = UserSummarySerializer(read_only=True)
+
+    class Meta:
+        model = QualityAssessment
+        fields = [
+            "delivery_reference",
+            "delivery_status",
+            "moisture_content",
+            "foreign_matter_percentage",
+            "damaged_produce_percentage",
+            "quality_grade",
+            "assessment_result",
+            "remarks",
+            "inspected_by",
+            "inspection_date",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
+def percentage_field():
+    return serializers.DecimalField(
+        max_digits=5, decimal_places=2, min_value=Decimal("0"), max_value=Decimal("100")
+    )
+
+
+class QualityAssessmentCreateSerializer(serializers.Serializer):
+    moisture_content = percentage_field()
+    foreign_matter_percentage = percentage_field()
+    damaged_produce_percentage = percentage_field()
+    quality_grade = serializers.ChoiceField(choices=QualityAssessment.Grade.choices)
+    assessment_result = serializers.ChoiceField(choices=QualityAssessment.Result.choices)
+    remarks = serializers.CharField(required=False, allow_blank=True, default="")
+    inspection_date = serializers.DateField(required=False)
+
+    def validate(self, attrs):
+        if (
+            attrs["quality_grade"] == QualityAssessment.Grade.REJECTED
+            and attrs["assessment_result"] == QualityAssessment.Result.PASSED
+        ):
+            raise serializers.ValidationError(
+                {"assessment_result": "A REJECTED grade must have a FAILED result."}
             )
         return attrs

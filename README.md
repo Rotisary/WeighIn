@@ -156,10 +156,14 @@ A delivery is addressed by its reference, for example
 | `GET /api/v1/farmers/{id}/deliveries/` | admin | A farmer's delivery history |
 | `POST /api/v1/deliveries/{reference}/weighing/` | receiving officer | Record the weighing (`gross_weight`, `tare_weight`, optional `net_weight`, `weighing_date`, `remarks`) |
 | `GET /api/v1/deliveries/{reference}/weighing/` | all roles (see visibility) | Get the weighing record |
+| `GET /api/v1/quality-assessments/pending/` | quality inspector, admin | Deliveries awaiting inspection, oldest first |
+| `POST /api/v1/deliveries/{reference}/quality-assessment/` | quality inspector | Record the assessment (`moisture_content`, `foreign_matter_percentage`, `damaged_produce_percentage`, `quality_grade`, `assessment_result`, `remarks`) |
+| `GET /api/v1/deliveries/{reference}/quality-assessment/` | all roles (see visibility) | Get the assessment |
 
 Visibility: admins see every delivery; receiving officers see the deliveries
 they registered plus accepted deliveries; quality inspectors see deliveries
-awaiting inspection. Other deliveries return 404.
+awaiting inspection and the deliveries they assessed. Other deliveries return
+404.
 
 ### Delivery statuses
 
@@ -173,6 +177,13 @@ must be greater than zero, tare cannot be negative and must be less than gross;
 a submitted `net_weight` that does not match is rejected. Each delivery has one
 weighing record, which cannot be changed. Recording it moves the delivery to
 `AWAITING_INSPECTION`.
+
+Quality assessment: percentages must be between 0 and 100; grades are
+`GRADE_A`, `GRADE_B`, `GRADE_C` and `REJECTED`; results are `PASSED` and
+`FAILED` (a `REJECTED` grade must be `FAILED`). The inspector decides the
+result; the system does not apply automatic thresholds. `PASSED` moves the
+delivery to `ACCEPTED`, `FAILED` to `REJECTED`. A delivery is assessed once,
+and only after it has been weighed.
 
 The status cannot be set directly. It changes only when the matching workflow
 operation succeeds, and every change is recorded in the timeline.
