@@ -226,6 +226,20 @@ Payments can only be created for `ACCEPTED` or `STORED` deliveries, once per
 delivery. The accepted quantity is the delivery's net weight and the total is
 `accepted_quantity x price_per_unit`, both calculated by the server.
 
+## Dashboard (administrators only)
+
+`GET /api/v1/dashboard/overview/` returns, optionally for deliveries dated
+between `?date_from=YYYY-MM-DD` and `?date_to=YYYY-MM-DD`:
+
+- `totals`: farmers, deliveries, deliveries awaiting inspection, accepted
+  (assessment passed), rejected (assessment failed) and stored deliveries;
+  quantities received (net weight), accepted and stored; pending and completed
+  payments with their amounts
+- `by_crop`: deliveries and quantities per crop
+- `by_status`: the number of deliveries in each status
+- `top_farmers`: the 10 farmers with the highest delivered net weight
+- `inventory`: current stock per crop across all warehouses (not date-limited)
+
 ## Running tests
 
 ```bash

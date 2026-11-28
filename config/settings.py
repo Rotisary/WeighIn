@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'deliveries',
     'warehouse',
     'payments',
+    'reports',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
