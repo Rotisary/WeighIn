@@ -64,3 +64,28 @@ class WarehouseIntakeCreateSerializer(serializers.Serializer):
         if not warehouse.is_active:
             raise serializers.ValidationError("This warehouse is inactive.")
         return warehouse
+
+
+class InventoryCropSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    default_unit = serializers.CharField()
+
+
+class InventoryWarehouseSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
+class WarehouseInventoryItemSerializer(serializers.Serializer):
+    crop = InventoryCropSerializer()
+    total_quantity = serializers.DecimalField(max_digits=14, decimal_places=2)
+
+
+class WarehouseInventorySerializer(serializers.Serializer):
+    warehouse = InventoryWarehouseSerializer()
+    items = WarehouseInventoryItemSerializer(many=True)
+
+
+class InventoryQuerySerializer(serializers.Serializer):
+    crop = serializers.IntegerField(required=False)

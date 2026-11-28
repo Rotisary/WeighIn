@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -11,10 +12,13 @@ from accounts.permissions import IsAdmin, IsQualityInspector, IsReceivingOfficer
 from deliveries.models import Delivery
 
 from . import services
+from .inventory import inventory_lines
 from .models import Warehouse, WarehouseIntake
 from .serializers import (
+    InventoryQuerySerializer,
     WarehouseIntakeCreateSerializer,
     WarehouseIntakeSerializer,
+    WarehouseInventorySerializer,
     WarehouseSerializer,
 )
 
@@ -63,6 +67,26 @@ class WarehouseViewSet(viewsets.ModelViewSet):
         )
         page = self.paginate_queryset(intakes)
         return self.get_paginated_response(WarehouseIntakeSerializer(page, many=True).data)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("crop", OpenApiTypes.INT, description="Only this crop")],
+        responses=WarehouseInventorySerializer,
+        summary="Get a warehouse's inventory, grouped by crop",
+    )
+    @action(detail=True, methods=["get"], filterset_fields=[], search_fields=[])
+    def inventory(self, request, pk=None):
+        warehouse = self.get_object()
+        query = InventoryQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+
+        lines = inventory_lines(warehouse=warehouse, crop=query.validated_data.get("crop"))
+        data = {
+            "warehouse": {"id": warehouse.pk, "name": warehouse.name},
+            "items": [
+                {"crop": line["crop"], "total_quantity": line["total_quantity"]} for line in lines
+            ],
+        }
+        return Response(WarehouseInventorySerializer(data).data)
 
 
 class WarehouseIntakeView(APIView):

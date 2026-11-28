@@ -201,10 +201,12 @@ operation succeeds, and every change is recorded in the timeline.
 | `PATCH /api/v1/warehouses/{id}/` | admin | Update a warehouse |
 | `POST /api/v1/warehouses/{id}/deactivate/` | admin | Deactivate a warehouse; inactive warehouses cannot receive stock |
 | `GET /api/v1/warehouses/{id}/intakes/` | admin | Deliveries stored in the warehouse (intake history) |
+| `GET /api/v1/warehouses/{id}/inventory/` | admin | Quantity stored in the warehouse, grouped by crop (`?crop=<id>`) |
 
 Only `ACCEPTED` deliveries can be stored, once, in an active warehouse, and the
 quantity stored cannot exceed the delivery's net weight. Storing moves the
 delivery to `STORED`. Rejected and returned deliveries can never be stored.
+Inventory is calculated from intake records, so only stored deliveries count.
 
 ## Running tests
 
