@@ -46,3 +46,41 @@ def receiving_officer(make_user):
 @pytest.fixture
 def quality_inspector(make_user):
     return make_user(User.Role.QUALITY_INSPECTOR, email="inspector@example.com")
+
+
+@pytest.fixture
+def farmer(db):
+    from farmers.models import Farmer
+
+    return Farmer.objects.create(
+        farmer_code="FARM-2026-00001",
+        first_name="John",
+        last_name="Okafor",
+        phone_number="+2348031234567",
+        gender=Farmer.Gender.MALE,
+        state="Kaduna",
+        lga="Zaria",
+        address="Samaru community",
+    )
+
+
+@pytest.fixture
+def crop(db):
+    from agriculture.models import Crop
+
+    return Crop.objects.create(name="Maize", category="Cereal")
+
+
+@pytest.fixture
+def make_delivery(farmer, crop, receiving_officer):
+    """Register a delivery through the service, as a receiving officer would."""
+    from deliveries.services import register_delivery
+
+    def _make_delivery(user=None, **fields):
+        fields.setdefault("estimated_quantity", "4500.00")
+        fields.setdefault("delivery_location", "Zaria collection centre")
+        fields.setdefault("farmer", farmer)
+        fields.setdefault("crop", crop)
+        return register_delivery(user=user or receiving_officer, **fields)
+
+    return _make_delivery

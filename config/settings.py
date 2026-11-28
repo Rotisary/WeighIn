@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     'accounts',
     'farmers',
     'agriculture',
+    'deliveries',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'
@@ -160,4 +161,8 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": "/api/v1/",
+    "ENUM_NAME_OVERRIDES": {
+        "UnitEnum": "agriculture.models.Unit",
+        "DeliveryStatusEnum": "deliveries.models.Delivery.Status",
+    },
 }

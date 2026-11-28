@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from accounts.permissions import IsAdmin, IsReceivingOfficer
+from deliveries.serializers import DeliverySerializer
 
 from . import services
 from .filters import FarmerFilter
@@ -46,3 +47,13 @@ class FarmerViewSet(viewsets.ModelViewSet):
     def deactivate(self, request, pk=None):
         farmer = services.deactivate_farmer(self.get_object())
         return Response(FarmerSerializer(farmer).data)
+
+    @extend_schema(
+        responses=DeliverySerializer(many=True), summary="List a farmer's delivery history"
+    )
+    @action(detail=True, methods=["get"], filterset_class=None, search_fields=[])
+    def deliveries(self, request, pk=None):
+        farmer = self.get_object()
+        deliveries = farmer.deliveries.select_related("farmer", "crop", "received_by")
+        page = self.paginate_queryset(deliveries)
+        return self.get_paginated_response(DeliverySerializer(page, many=True).data)

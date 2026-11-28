@@ -142,6 +142,33 @@ names, the farmer code, or the stored phone number (for example `8031234567`).
 Crop names are unique regardless of case. All quantities are in kilograms
 (`KG`).
 
+## Deliveries
+
+A delivery is addressed by its reference, for example
+`/api/v1/deliveries/DEL-2026-00001/`.
+
+| Endpoint | Who | Purpose |
+|---|---|---|
+| `GET /api/v1/deliveries/` | all roles (see visibility) | List deliveries (`?search=<reference>`, `?farmer=`, `?crop=`, `?status=`, `?received_by=`, `?delivery_date=`, `?delivery_date_after=`, `?delivery_date_before=`) |
+| `POST /api/v1/deliveries/` | receiving officer | Register a delivery (`farmer`, `crop`, `estimated_quantity`, `delivery_location`, optional `delivery_date`, `unit`, `remarks`) |
+| `GET /api/v1/deliveries/{reference}/` | all roles (see visibility) | Get one delivery |
+| `GET /api/v1/deliveries/{reference}/timeline/` | all roles (see visibility) | The delivery's status history |
+| `GET /api/v1/farmers/{id}/deliveries/` | admin | A farmer's delivery history |
+
+Visibility: admins see every delivery; receiving officers see the deliveries
+they registered plus accepted deliveries; quality inspectors see deliveries
+awaiting inspection. Other deliveries return 404.
+
+### Delivery statuses
+
+```
+REGISTERED -> WEIGHED -> AWAITING_INSPECTION -> ACCEPTED -> STORED
+                                            \-> REJECTED -> RETURNED
+```
+
+The status cannot be set directly. It changes only when the matching workflow
+operation succeeds, and every change is recorded in the timeline.
+
 ## Running tests
 
 ```bash

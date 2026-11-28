@@ -1,0 +1,80 @@
+from django.db.models import Q
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from accounts.models import User
+from accounts.permissions import IsAdmin, IsQualityInspector, IsReceivingOfficer
+
+from . import services
+from .filters import DeliveryFilter
+from .models import Delivery
+from .serializers import (
+    DeliveryCreateSerializer,
+    DeliverySerializer,
+    DeliveryStatusHistorySerializer,
+)
+
+Status = Delivery.Status
+
+
+def deliveries_visible_to(user):
+    """Deliveries a user may see. Anything else is reported as not found."""
+    deliveries = Delivery.objects.select_related("farmer", "crop", "received_by")
+    role = getattr(user, "role", None)
+
+    if role == User.Role.ADMIN:
+        return deliveries
+    if role == User.Role.RECEIVING_OFFICER:
+        return deliveries.filter(Q(received_by=user) | Q(status=Status.ACCEPTED))
+    if role == User.Role.QUALITY_INSPECTOR:
+        return deliveries.filter(status=Status.AWAITING_INSPECTION)
+    return deliveries.none()
+
+
+@extend_schema_view(
+    list=extend_schema(summary="List deliveries"),
+    retrieve=extend_schema(summary="Get a delivery by its reference"),
+    create=extend_schema(
+        summary="Register a delivery",
+        request=DeliveryCreateSerializer,
+        responses={201: DeliverySerializer},
+    ),
+)
+class DeliveryViewSet(viewsets.ModelViewSet):
+    """Produce deliveries, addressed by their reference (for example DEL-2026-00001)."""
+
+    http_method_names = ["get", "post"]
+    lookup_field = "delivery_reference"
+    filterset_class = DeliveryFilter
+    search_fields = ["delivery_reference"]
+    ordering_fields = ["created_at", "delivery_date", "delivery_reference"]
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [IsReceivingOfficer()]
+        return [(IsAdmin | IsReceivingOfficer | IsQualityInspector)()]
+
+    def get_queryset(self):
+        return deliveries_visible_to(self.request.user)
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return DeliveryCreateSerializer
+        return DeliverySerializer
+
+    def perform_create(self, serializer):
+        serializer.instance = services.register_delivery(
+            user=self.request.user, **serializer.validated_data
+        )
+
+    @extend_schema(
+        responses=DeliveryStatusHistorySerializer(many=True),
+        summary="Get a delivery's status history",
+    )
+    @action(detail=True, methods=["get"], pagination_class=None)
+    def timeline(self, request, delivery_reference=None):
+        delivery = self.get_object()
+        history = delivery.status_history.select_related("changed_by")
+        return Response(DeliveryStatusHistorySerializer(history, many=True).data)

@@ -186,3 +186,40 @@ def test_quality_inspector_is_forbidden(api_client, registered_farmer, quality_i
 
 def test_anonymous_is_rejected(api_client):
     assert api_client.get(FARMERS_URL).status_code == 401
+
+
+# Delivery history
+
+
+def test_admin_views_a_farmers_delivery_history(api_client, admin_user, farmer, make_delivery):
+    own_delivery = make_delivery()
+    other_farmer = Farmer.objects.create(
+        farmer_code="FARM-2026-00002",
+        first_name="Aisha",
+        last_name="Bello",
+        phone_number="+2349011112222",
+        gender=Farmer.Gender.FEMALE,
+        state="Kano",
+        lga="Dala",
+        address="Dala",
+    )
+    make_delivery(farmer=other_farmer)
+    api_client.force_authenticate(admin_user)
+
+    response = api_client.get(f"{farmer_url(farmer.pk)}deliveries/")
+
+    assert response.status_code == 200
+    assert response.data["count"] == 1
+    assert response.data["results"][0]["delivery_reference"] == own_delivery.delivery_reference
+
+
+def test_delivery_history_is_admin_only(api_client, receiving_officer, farmer):
+    api_client.force_authenticate(receiving_officer)
+
+    assert api_client.get(f"{farmer_url(farmer.pk)}deliveries/").status_code == 403
+
+
+def test_delivery_history_for_unknown_farmer_is_404(api_client, admin_user):
+    api_client.force_authenticate(admin_user)
+
+    assert api_client.get(f"{farmer_url(99999)}deliveries/").status_code == 404

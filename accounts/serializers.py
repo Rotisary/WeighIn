@@ -21,6 +21,14 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class UserSummarySerializer(serializers.ModelSerializer):
+    """Compact user representation nested in other resources."""
+
+    class Meta:
+        model = User
+        fields = ["id", "full_name"]
+
+
 class UserUpdateSerializer(serializers.ModelSerializer):
     """Admin edits to a user. Status and password are not editable here."""
 
