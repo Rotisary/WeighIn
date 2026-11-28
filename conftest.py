@@ -84,3 +84,24 @@ def make_delivery(farmer, crop, receiving_officer):
         return register_delivery(user=user or receiving_officer, **fields)
 
     return _make_delivery
+
+
+@pytest.fixture
+def make_weighed_delivery(make_delivery, receiving_officer):
+    """Register and weigh a delivery, leaving it AWAITING_INSPECTION."""
+    from decimal import Decimal
+
+    from deliveries.services import record_weighing
+
+    def _make_weighed_delivery(gross="6000.00", tare="1500.00", **delivery_fields):
+        delivery = make_delivery(**delivery_fields)
+        record_weighing(
+            delivery=delivery,
+            user=delivery.received_by,
+            gross_weight=Decimal(gross),
+            tare_weight=Decimal(tare),
+        )
+        delivery.refresh_from_db()
+        return delivery
+
+    return _make_weighed_delivery

@@ -5,7 +5,7 @@ from agriculture.models import Unit
 from common.exceptions import WorkflowError
 from common.references import next_reference
 
-from .models import Delivery, DeliveryStatusHistory
+from .models import Delivery, DeliveryStatusHistory, WeighingRecord
 
 Status = Delivery.Status
 
@@ -72,3 +72,39 @@ def register_delivery(
         changed_by=user,
     )
     return delivery
+
+
+@transaction.atomic
+def record_weighing(
+    *,
+    delivery: Delivery,
+    user,
+    gross_weight,
+    tare_weight,
+    unit: str = Unit.KG,
+    weighing_date=None,
+    remarks: str = "",
+) -> WeighingRecord:
+    """Record the official weighing and make the delivery ready for inspection."""
+    delivery = Delivery.objects.select_for_update().get(pk=delivery.pk)
+    if delivery.status != Status.REGISTERED:
+        raise WorkflowError("Only a registered delivery can be weighed.")
+
+    weighing = WeighingRecord.objects.create(
+        delivery=delivery,
+        gross_weight=gross_weight,
+        tare_weight=tare_weight,
+        net_weight=gross_weight - tare_weight,
+        unit=unit,
+        weighed_by=user,
+        weighing_date=weighing_date or timezone.localdate(),
+        remarks=remarks,
+    )
+    change_status(delivery=delivery, new_status=Status.WEIGHED, user=user)
+    change_status(
+        delivery=delivery,
+        new_status=Status.AWAITING_INSPECTION,
+        user=user,
+        note="Ready for quality inspection.",
+    )
+    return weighing

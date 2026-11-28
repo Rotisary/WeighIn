@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from agriculture.models import Unit
 
@@ -71,3 +71,30 @@ class DeliveryStatusHistory(models.Model):
 
     def __str__(self):
         return f"{self.delivery} {self.from_status} -> {self.to_status}"
+
+
+class WeighingRecord(models.Model):
+    delivery = models.OneToOneField(Delivery, on_delete=models.PROTECT, related_name="weighing")
+    gross_weight = models.DecimalField(max_digits=12, decimal_places=2)
+    tare_weight = models.DecimalField(max_digits=12, decimal_places=2)
+    # Always gross_weight - tare_weight, calculated in deliveries.services.record_weighing.
+    net_weight = models.DecimalField(max_digits=12, decimal_places=2)
+    unit = models.CharField(max_length=10, choices=Unit.choices, default=Unit.KG)
+    weighed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    weighing_date = models.DateField()
+    remarks = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(gross_weight__gt=0), name="weighing_gross_positive"),
+            models.CheckConstraint(condition=Q(tare_weight__gte=0), name="weighing_tare_not_negative"),
+            models.CheckConstraint(
+                condition=Q(tare_weight__lt=F("gross_weight")), name="weighing_tare_below_gross"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Weighing for {self.delivery}"

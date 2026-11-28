@@ -1,7 +1,8 @@
 from django.db.models import Q
 from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework import viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
 from accounts.models import User
@@ -9,11 +10,13 @@ from accounts.permissions import IsAdmin, IsQualityInspector, IsReceivingOfficer
 
 from . import services
 from .filters import DeliveryFilter
-from .models import Delivery
+from .models import Delivery, WeighingRecord
 from .serializers import (
     DeliveryCreateSerializer,
     DeliverySerializer,
     DeliveryStatusHistorySerializer,
+    WeighingCreateSerializer,
+    WeighingRecordSerializer,
 )
 
 Status = Delivery.Status
@@ -54,6 +57,8 @@ class DeliveryViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == "create":
             return [IsReceivingOfficer()]
+        if self.action == "weighing" and self.request.method == "POST":
+            return [IsReceivingOfficer()]
         return [(IsAdmin | IsReceivingOfficer | IsQualityInspector)()]
 
     def get_queryset(self):
@@ -78,3 +83,32 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         delivery = self.get_object()
         history = delivery.status_history.select_related("changed_by")
         return Response(DeliveryStatusHistorySerializer(history, many=True).data)
+
+    @extend_schema(
+        methods=["GET"],
+        responses=WeighingRecordSerializer,
+        summary="Get a delivery's weighing record",
+    )
+    @extend_schema(
+        methods=["POST"],
+        request=WeighingCreateSerializer,
+        responses={201: WeighingRecordSerializer},
+        summary="Record the weighing of a registered delivery",
+    )
+    @action(detail=True, methods=["get", "post"])
+    def weighing(self, request, delivery_reference=None):
+        delivery = self.get_object()
+
+        if request.method == "GET":
+            try:
+                weighing = delivery.weighing
+            except WeighingRecord.DoesNotExist:
+                raise NotFound("This delivery has not been weighed yet.")
+            return Response(WeighingRecordSerializer(weighing).data)
+
+        serializer = WeighingCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        weighing = services.record_weighing(
+            delivery=delivery, user=request.user, **serializer.validated_data
+        )
+        return Response(WeighingRecordSerializer(weighing).data, status=status.HTTP_201_CREATED)

@@ -7,7 +7,7 @@ from agriculture.models import Unit
 from agriculture.serializers import CropSummarySerializer
 from farmers.serializers import FarmerSummarySerializer
 
-from .models import Delivery, DeliveryStatusHistory
+from .models import Delivery, DeliveryStatusHistory, WeighingRecord
 
 
 class DeliverySerializer(serializers.ModelSerializer):
@@ -77,3 +77,54 @@ class DeliveryStatusHistorySerializer(serializers.ModelSerializer):
         model = DeliveryStatusHistory
         fields = ["from_status", "to_status", "changed_by", "changed_at", "note"]
         read_only_fields = fields
+
+
+class WeighingRecordSerializer(serializers.ModelSerializer):
+    delivery_reference = serializers.CharField(source="delivery.delivery_reference", read_only=True)
+    delivery_status = serializers.CharField(source="delivery.status", read_only=True)
+    weighed_by = UserSummarySerializer(read_only=True)
+
+    class Meta:
+        model = WeighingRecord
+        fields = [
+            "delivery_reference",
+            "delivery_status",
+            "gross_weight",
+            "tare_weight",
+            "net_weight",
+            "unit",
+            "weighed_by",
+            "weighing_date",
+            "remarks",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
+class WeighingCreateSerializer(serializers.Serializer):
+    gross_weight = serializers.DecimalField(
+        max_digits=12, decimal_places=2, min_value=Decimal("0.01")
+    )
+    tare_weight = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0"))
+    net_weight = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        required=False,
+        help_text="Optional. If sent, it must equal gross_weight - tare_weight.",
+    )
+    unit = serializers.ChoiceField(choices=Unit.choices, default=Unit.KG)
+    weighing_date = serializers.DateField(required=False)
+    remarks = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        gross, tare = attrs["gross_weight"], attrs["tare_weight"]
+        if tare >= gross:
+            raise serializers.ValidationError(
+                {"tare_weight": "Tare weight must be less than gross weight."}
+            )
+        submitted_net = attrs.pop("net_weight", None)
+        if submitted_net is not None and submitted_net != gross - tare:
+            raise serializers.ValidationError(
+                {"net_weight": "Net weight must equal gross weight minus tare weight."}
+            )
+        return attrs

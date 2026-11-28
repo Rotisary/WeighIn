@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Delivery, DeliveryStatusHistory
+from .models import Delivery, DeliveryStatusHistory, WeighingRecord
 
 
 class DeliveryStatusHistoryInline(admin.TabularInline):
@@ -20,3 +20,22 @@ class DeliveryAdmin(admin.ModelAdmin):
     search_fields = ["delivery_reference", "farmer__farmer_code", "farmer__last_name"]
     readonly_fields = ["delivery_reference", "status", "created_at", "updated_at"]
     inlines = [DeliveryStatusHistoryInline]
+
+
+class ReadOnlyAdmin(admin.ModelAdmin):
+    """Workflow records are created through the API only and never edited."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(WeighingRecord)
+class WeighingRecordAdmin(ReadOnlyAdmin):
+    list_display = ["delivery", "gross_weight", "tare_weight", "net_weight", "weighed_by", "weighing_date"]
+    search_fields = ["delivery__delivery_reference"]

@@ -154,6 +154,8 @@ A delivery is addressed by its reference, for example
 | `GET /api/v1/deliveries/{reference}/` | all roles (see visibility) | Get one delivery |
 | `GET /api/v1/deliveries/{reference}/timeline/` | all roles (see visibility) | The delivery's status history |
 | `GET /api/v1/farmers/{id}/deliveries/` | admin | A farmer's delivery history |
+| `POST /api/v1/deliveries/{reference}/weighing/` | receiving officer | Record the weighing (`gross_weight`, `tare_weight`, optional `net_weight`, `weighing_date`, `remarks`) |
+| `GET /api/v1/deliveries/{reference}/weighing/` | all roles (see visibility) | Get the weighing record |
 
 Visibility: admins see every delivery; receiving officers see the deliveries
 they registered plus accepted deliveries; quality inspectors see deliveries
@@ -165,6 +167,12 @@ awaiting inspection. Other deliveries return 404.
 REGISTERED -> WEIGHED -> AWAITING_INSPECTION -> ACCEPTED -> STORED
                                             \-> REJECTED -> RETURNED
 ```
+
+Weighing: the server calculates `net_weight = gross_weight - tare_weight`. Gross
+must be greater than zero, tare cannot be negative and must be less than gross;
+a submitted `net_weight` that does not match is rejected. Each delivery has one
+weighing record, which cannot be changed. Recording it moves the delivery to
+`AWAITING_INSPECTION`.
 
 The status cannot be set directly. It changes only when the matching workflow
 operation succeeds, and every change is recorded in the timeline.
