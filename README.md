@@ -240,6 +240,15 @@ between `?date_from=YYYY-MM-DD` and `?date_to=YYYY-MM-DD`:
 - `top_farmers`: the 10 farmers with the highest delivered net weight
 - `inventory`: current stock per crop across all warehouses (not date-limited)
 
+## Reports (administrators only)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/reports/deliveries/` | Delivery report: reference, farmer, crop, date, net weight, assessment result, status, warehouse and payment status (`?date_from=`, `?date_to=`, `?farmer=`, `?crop=`, `?status=`) |
+| `GET /api/v1/reports/deliveries/export/` | The same report as a CSV download (`delivery-report.csv`), all matching rows |
+| `GET /api/v1/reports/payments/` | Payments matching the payment filters, with pending and paid totals in `summary` |
+| `GET /api/v1/reports/inventory/` | Stock per warehouse and crop (`?warehouse=<id>`, `?crop=<id>`) |
+
 ## Running tests
 
 ```bash

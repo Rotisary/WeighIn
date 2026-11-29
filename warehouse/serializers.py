@@ -77,6 +77,12 @@ class InventoryWarehouseSerializer(serializers.Serializer):
     name = serializers.CharField()
 
 
+class InventoryLineSerializer(serializers.Serializer):
+    warehouse = InventoryWarehouseSerializer()
+    crop = InventoryCropSerializer()
+    total_quantity = serializers.DecimalField(max_digits=14, decimal_places=2)
+
+
 class WarehouseInventoryItemSerializer(serializers.Serializer):
     crop = InventoryCropSerializer()
     total_quantity = serializers.DecimalField(max_digits=14, decimal_places=2)
@@ -89,3 +95,4 @@ class WarehouseInventorySerializer(serializers.Serializer):
 
 class InventoryQuerySerializer(serializers.Serializer):
     crop = serializers.IntegerField(required=False)
+    warehouse = serializers.IntegerField(required=False)
