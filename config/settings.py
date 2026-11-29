@@ -153,13 +153,37 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=env.int("JWT_REFRESH_DAYS", default=1)),
 }
 
+API_DESCRIPTION = """
+Agricultural Produce Delivery and Quality Assessment Management System: farmers,
+deliveries, weighing, quality assessment, warehouse intake and farmer payment
+records.
+
+## Authentication
+
+1. Call `POST /api/v1/auth/login/` with your `email` and `password`.
+2. Click **Authorize** and paste the returned `access` token.
+3. When it expires, call `POST /api/v1/auth/token/refresh/` with the `refresh` token.
+
+## Roles
+
+- `ADMIN`: users, farmers, crops, warehouses, payments, dashboard and reports
+- `RECEIVING_OFFICER`: registers and weighs deliveries, records warehouse intake, returns rejected produce
+- `QUALITY_INSPECTOR`: assesses weighed deliveries
+
+## Delivery workflow
+
+`REGISTERED -> WEIGHED -> AWAITING_INSPECTION -> ACCEPTED -> STORED`, or
+`AWAITING_INSPECTION -> REJECTED -> RETURNED`. The status changes only through
+the workflow endpoints (weighing, quality-assessment, warehouse-intake, return).
+
+References: farmers `FARM-YYYY-NNNNN`, deliveries `DEL-YYYY-NNNNN` (used in
+delivery URLs), payments `PAY-YYYY-NNNNN`. All quantities are in kilograms and
+amounts in Naira. Recording a payment as paid does not transfer money.
+"""
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "WeighIn API",
-    "DESCRIPTION": (
-        "Agricultural Produce Delivery and Quality Assessment Management System: "
-        "farmers, deliveries, weighing, quality assessment, warehouse intake and "
-        "farmer payment records."
-    ),
+    "DESCRIPTION": API_DESCRIPTION,
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,

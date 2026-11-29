@@ -1,6 +1,11 @@
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
+from drf_spectacular.utils import (
+    OpenApiExample,
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_view,
+)
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -115,6 +120,13 @@ class WarehouseIntakeView(APIView):
         request=WarehouseIntakeCreateSerializer,
         responses={201: WarehouseIntakeSerializer},
         summary="Store an accepted delivery in a warehouse",
+        examples=[
+            OpenApiExample(
+                "Store the full delivery",
+                request_only=True,
+                value={"warehouse": 1, "quantity_stored": "4500"},
+            )
+        ],
     )
     def post(self, request, delivery_reference):
         delivery = self.get_delivery(request, delivery_reference)

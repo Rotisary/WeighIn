@@ -1,5 +1,5 @@
 from django.shortcuts import get_object_or_404
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
@@ -31,6 +31,18 @@ Status = Delivery.Status
         summary="Register a delivery",
         request=DeliveryCreateSerializer,
         responses={201: DeliverySerializer},
+        examples=[
+            OpenApiExample(
+                "Maize delivery",
+                request_only=True,
+                value={
+                    "farmer": 1,
+                    "crop": 1,
+                    "estimated_quantity": "4500",
+                    "delivery_location": "Zaria collection centre",
+                },
+            )
+        ],
     ),
 )
 class DeliveryViewSet(viewsets.ModelViewSet):
@@ -86,6 +98,13 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         request=WeighingCreateSerializer,
         responses={201: WeighingRecordSerializer},
         summary="Record the weighing of a registered delivery",
+        examples=[
+            OpenApiExample(
+                "Loaded truck",
+                request_only=True,
+                value={"gross_weight": "6000", "tare_weight": "1500"},
+            )
+        ],
     )
     @action(detail=True, methods=["get", "post"])
     def weighing(self, request, delivery_reference=None):
@@ -115,6 +134,20 @@ class DeliveryViewSet(viewsets.ModelViewSet):
         request=QualityAssessmentCreateSerializer,
         responses={201: QualityAssessmentSerializer},
         summary="Record the quality assessment of a weighed delivery",
+        examples=[
+            OpenApiExample(
+                "Grade A maize",
+                request_only=True,
+                value={
+                    "moisture_content": "12",
+                    "foreign_matter_percentage": "2",
+                    "damaged_produce_percentage": "1",
+                    "quality_grade": "GRADE_A",
+                    "assessment_result": "PASSED",
+                    "remarks": "Clean, dry maize",
+                },
+            )
+        ],
     )
     @action(detail=True, methods=["get", "post"], url_path="quality-assessment")
     def quality_assessment(self, request, delivery_reference=None):

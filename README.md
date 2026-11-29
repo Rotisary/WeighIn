@@ -76,6 +76,19 @@ quality inspector.
 | `JWT_ACCESS_MINUTES` | no | `60` | Access token lifetime in minutes |
 | `JWT_REFRESH_DAYS` | no | `1` | Refresh token lifetime in days |
 
+## Database and migrations
+
+Development uses SQLite: `db.sqlite3` in the project root, created by the first
+migration. PostgreSQL is used only when the project is deployed, by setting
+`DATABASE_URL` (for example `postgres://user:password@host:5432/weighin`); no code
+changes are needed.
+
+```bash
+python manage.py migrate          # create or update the database tables
+python manage.py makemigrations   # after changing a model, create its migration
+python manage.py createsuperuser  # an ADMIN account of your own
+```
+
 ## API documentation
 
 - Swagger UI: http://127.0.0.1:8000/api/docs/
@@ -255,7 +268,97 @@ between `?date_from=YYYY-MM-DD` and `?date_to=YYYY-MM-DD`:
 pytest
 ```
 
-## Coming in later features
+The suite covers authentication, role permissions, every workflow rule, the
+calculations (net weight, inventory, payment totals) and the specification's
+acceptance scenarios A to F (`tests/test_acceptance.py`).
 
-- Sample accounts for each user role
-- A walkthrough of the complete delivery workflow
+## Sample accounts
+
+For local development, load sample data after migrating:
+
+```bash
+python manage.py seed_demo
+```
+
+It creates one account per role, the six example crops (Maize, Rice, Soybeans,
+Cassava, Sorghum, Millet), "Main Maize Warehouse" and three farmers. Running it
+again creates nothing new and never changes existing passwords. It refuses to
+run unless `DEBUG=True`, so these passwords never reach a deployed database.
+
+| Role | Email | Password |
+|---|---|---|
+| Administrator | `admin@example.com` | `WeighIn-Admin-2026` |
+| Receiving officer | `receiver@example.com` | `WeighIn-Receiver-2026` |
+| Quality inspector | `inspector@example.com` | `WeighIn-Inspector-2026` |
+
+The administrator is also a Django superuser, so http://127.0.0.1:8000/admin/
+works with the same login.
+
+## Testing the complete delivery workflow
+
+With the server running (`python manage.py runserver`) and sample data loaded,
+open http://127.0.0.1:8000/api/docs/. For each step, log in as the named user
+with `POST /api/v1/auth/login/`, click **Authorize**, paste the `access` token,
+then make the call. Ids below assume freshly seeded data; check them with
+`GET /api/v1/farmers/`, `GET /api/v1/crops/` and `GET /api/v1/warehouses/`.
+
+**Accepted delivery**
+
+1. Receiving officer: `POST /api/v1/deliveries/` with
+   `{"farmer": 1, "crop": 1, "estimated_quantity": "4500", "delivery_location": "Zaria collection centre"}`.
+   Note the `delivery_reference` (for example `DEL-2026-00001`); the status is
+   `REGISTERED`.
+2. Receiving officer: `POST /api/v1/deliveries/DEL-2026-00001/weighing/` with
+   `{"gross_weight": "6000", "tare_weight": "1500"}`. The net weight is
+   `4500.00` and the status becomes `AWAITING_INSPECTION`.
+3. Quality inspector: `GET /api/v1/quality-assessments/pending/` lists the
+   delivery. Then `POST /api/v1/deliveries/DEL-2026-00001/quality-assessment/` with
+   `{"moisture_content": "12", "foreign_matter_percentage": "2", "damaged_produce_percentage": "1", "quality_grade": "GRADE_A", "assessment_result": "PASSED"}`.
+   The status becomes `ACCEPTED`.
+4. Administrator (or receiving officer):
+   `POST /api/v1/deliveries/DEL-2026-00001/warehouse-intake/` with
+   `{"warehouse": 1, "quantity_stored": "4500"}`. The status becomes `STORED`,
+   and `GET /api/v1/warehouses/1/inventory/` shows 4500.00 kg of maize.
+5. Administrator: `POST /api/v1/payments/` with
+   `{"delivery": "DEL-2026-00001", "price_per_unit": "500"}`. The total is
+   `2250000.00` and the status `PENDING`.
+6. Administrator: `POST /api/v1/payments/PAY-2026-00001/mark-paid/`. The status
+   becomes `PAID` with today's `payment_date`.
+7. `GET /api/v1/deliveries/DEL-2026-00001/timeline/` shows every status change,
+   and `GET /api/v1/dashboard/overview/` includes the delivery.
+
+**Rejected delivery**
+
+1. Register and weigh a second delivery as in steps 1 and 2.
+2. Quality inspector: assess it with `"quality_grade": "REJECTED"` and
+   `"assessment_result": "FAILED"`. The status becomes `REJECTED`.
+3. Receiving officer: `POST /api/v1/deliveries/<reference>/return/`. The status
+   becomes `RETURNED`.
+4. Storing it or creating a payment for it now returns 409, and it never
+   appears in inventory.
+
+The same flow with `curl`, for step 1:
+
+```bash
+TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/v1/auth/login/   -H "Content-Type: application/json"   -d '{"email": "receiver@example.com", "password": "WeighIn-Receiver-2026"}'   | python -c "import json, sys; print(json.load(sys.stdin)['access'])")
+
+curl -X POST http://127.0.0.1:8000/api/v1/deliveries/   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"farmer": 1, "crop": 1, "estimated_quantity": "4500", "delivery_location": "Zaria collection centre"}'
+```
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `config/` | Settings, root URLs, WSGI/ASGI |
+| `common/` | Shared error handler, pagination and reference numbers |
+| `accounts/` | Users, roles, JWT authentication, `seed_demo` |
+| `farmers/` | Farmer registry |
+| `agriculture/` | Crop catalogue |
+| `deliveries/` | Deliveries, status history, weighing, quality assessment, returns |
+| `warehouse/` | Warehouses, intake and inventory |
+| `payments/` | Farmer payment records |
+| `reports/` | Dashboard statistics and reports |
+| `tests/` | End-to-end acceptance scenarios |
+
+Business rules live in each app's `services.py`; every error response has the
+shape `{"error": {"code": "...", "message": "...", "details": {...}}}`.

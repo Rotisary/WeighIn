@@ -1,4 +1,4 @@
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -34,6 +34,13 @@ class FarmerPaymentViewSet(viewsets.ReadOnlyModelViewSet):
         request=FarmerPaymentCreateSerializer,
         responses={201: FarmerPaymentSerializer},
         summary="Create a payment record for an accepted or stored delivery",
+        examples=[
+            OpenApiExample(
+                "500 Naira per kg",
+                request_only=True,
+                value={"delivery": "DEL-2026-00001", "price_per_unit": "500"},
+            )
+        ],
     )
     def create(self, request):
         serializer = FarmerPaymentCreateSerializer(data=request.data)

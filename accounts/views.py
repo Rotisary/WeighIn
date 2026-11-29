@@ -1,8 +1,9 @@
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from . import services
 from .models import User
@@ -13,6 +14,20 @@ from .serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
+
+
+@extend_schema(
+    summary="Log in with email and password to get access and refresh tokens",
+    examples=[
+        OpenApiExample(
+            "Sample admin (after seed_demo)",
+            request_only=True,
+            value={"email": "admin@example.com", "password": "WeighIn-Admin-2026"},
+        )
+    ],
+)
+class LoginView(TokenObtainPairView):
+    pass
 
 
 class MeView(APIView):
