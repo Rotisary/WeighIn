@@ -166,7 +166,8 @@ records.
 
 ## Roles
 
-- `ADMIN`: users, farmers, crops, warehouses, payments, dashboard and reports
+- `ADMIN`: users, farmers, crops, warehouses, warehouse intake, returns, payments,
+  dashboard and reports
 - `RECEIVING_OFFICER`: registers and weighs deliveries, records warehouse intake, returns rejected produce
 - `QUALITY_INSPECTOR`: assesses weighed deliveries
 

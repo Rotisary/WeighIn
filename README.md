@@ -79,9 +79,10 @@ quality inspector.
 ## Database and migrations
 
 Development uses SQLite: `db.sqlite3` in the project root, created by the first
-migration. PostgreSQL is used only when the project is deployed, by setting
-`DATABASE_URL` (for example `postgres://user:password@host:5432/weighin`); no code
-changes are needed.
+migration. PostgreSQL is used only when the project is deployed: install a
+PostgreSQL driver (`pip install "psycopg[binary]"`, not included in
+`requirements.txt` during development) and set `DATABASE_URL` (for example
+`postgres://user:password@host:5432/weighin`). No code changes are needed.
 
 ```bash
 python manage.py migrate          # create or update the database tables

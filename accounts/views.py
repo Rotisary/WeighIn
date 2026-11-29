@@ -20,9 +20,9 @@ from .serializers import (
     summary="Log in with email and password to get access and refresh tokens",
     examples=[
         OpenApiExample(
-            "Sample admin (after seed_demo)",
+            "Email and password",
             request_only=True,
-            value={"email": "admin@example.com", "password": "WeighIn-Admin-2026"},
+            value={"email": "you@example.com", "password": "your-password"},
         )
     ],
 )

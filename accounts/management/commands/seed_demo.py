@@ -57,13 +57,19 @@ class Command(BaseCommand):
             self.report("Created", f"user {email} ({role})")
 
         for name, category in CROPS:
-            _, created = Crop.objects.get_or_create(name=name, defaults={"category": category})
-            self.report("Created" if created else "Found", f"crop {name}")
+            # Crop names are unique ignoring case, so match the same way.
+            if Crop.objects.filter(name__iexact=name).exists():
+                self.report("Found", f"crop {name}")
+            else:
+                Crop.objects.create(name=name, category=category)
+                self.report("Created", f"crop {name}")
 
-        _, created = Warehouse.objects.get_or_create(
-            name="Main Maize Warehouse", defaults={"location": "Zaria, Kaduna"}
-        )
-        self.report("Created" if created else "Found", "warehouse Main Maize Warehouse")
+        # Warehouse names are not unique, so several may already match.
+        if Warehouse.objects.filter(name="Main Maize Warehouse").exists():
+            self.report("Found", "warehouse Main Maize Warehouse")
+        else:
+            Warehouse.objects.create(name="Main Maize Warehouse", location="Zaria, Kaduna")
+            self.report("Created", "warehouse Main Maize Warehouse")
 
         for first_name, last_name, phone, gender, state, lga, address in FARMERS:
             farmer = Farmer.objects.filter(phone_number=phone).first()

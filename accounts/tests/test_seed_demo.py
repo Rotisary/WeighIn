@@ -60,3 +60,23 @@ def test_seed_demo_refuses_to_run_without_debug(settings):
         seed()
 
     assert not User.objects.exists()
+
+
+def test_seed_demo_reuses_a_crop_entered_in_another_case(debug_on):
+    Crop.objects.create(name="maize", category="Cereal")
+
+    seed()
+
+    assert Crop.objects.filter(name__iexact="maize").count() == 1
+    assert Crop.objects.count() == 6
+    assert Farmer.objects.count() == 3
+
+
+def test_seed_demo_handles_duplicate_warehouse_names(debug_on):
+    Warehouse.objects.create(name="Main Maize Warehouse", location="Zaria")
+    Warehouse.objects.create(name="Main Maize Warehouse", location="Kaduna")
+
+    seed()
+
+    assert Warehouse.objects.count() == 2
+    assert Farmer.objects.count() == 3
