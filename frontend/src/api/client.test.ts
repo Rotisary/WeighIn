@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, apiRequest, buildUrl } from './client'
+import { getAccessToken, getRefreshToken, setTokens } from '@/auth/tokens'
+
+import { ApiError, apiRequest, buildUrl, setSessionExpiredHandler } from './client'
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -29,8 +31,13 @@ async function catchApiError(promise: Promise<unknown>): Promise<ApiError> {
   throw new Error('Expected the request to fail')
 }
 
+beforeEach(() => {
+  localStorage.clear()
+})
+
 afterEach(() => {
   vi.unstubAllGlobals()
+  setSessionExpiredHandler(null)
 })
 
 describe('buildUrl', () => {
@@ -149,5 +156,131 @@ describe('apiRequest', () => {
     expect(error.status).toBe(0)
     expect(error.code).toBe('network_error')
     expect(error.message).toBe('Cannot reach the server.')
+  })
+})
+
+const unauthorized = () =>
+  jsonResponse(401, {
+    error: { code: 'token_not_valid', message: 'Given token not valid for any token type', details: {} },
+  })
+
+type FetchCall = [string, RequestInit]
+
+function authHeader(call: FetchCall): string | undefined {
+  return (call[1].headers as Record<string, string>).Authorization
+}
+
+describe('apiRequest authentication', () => {
+  it('sends the access token as a bearer header', async () => {
+    setTokens({ access: 'access-1', refresh: 'refresh-1' })
+    const fetchMock = mockFetch(jsonResponse(200, {}))
+
+    await apiRequest('/auth/me/')
+
+    expect(authHeader(fetchMock.mock.calls[0] as unknown as FetchCall)).toBe('Bearer access-1')
+  })
+
+  it('refreshes once on a 401 and retries with the new token', async () => {
+    setTokens({ access: 'expired', refresh: 'refresh-1' })
+    const fetchMock = vi.fn((url: string, init: RequestInit) => {
+      if (url === '/api/v1/auth/token/refresh/') {
+        expect(init.body).toBe('{"refresh":"refresh-1"}')
+        return Promise.resolve(jsonResponse(200, { access: 'access-2' }))
+      }
+      const auth = (init.headers as Record<string, string>).Authorization
+      return Promise.resolve(auth === 'Bearer access-2' ? jsonResponse(200, { id: 1 }) : unauthorized())
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const data = await apiRequest('/auth/me/')
+
+    expect(data).toEqual({ id: 1 })
+    expect(getAccessToken()).toBe('access-2')
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('shares one refresh between parallel 401s', async () => {
+    setTokens({ access: 'expired', refresh: 'refresh-1' })
+    let refreshCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init: RequestInit) => {
+        if (url === '/api/v1/auth/token/refresh/') {
+          refreshCalls += 1
+          return Promise.resolve(jsonResponse(200, { access: 'access-2' }))
+        }
+        const auth = (init.headers as Record<string, string>).Authorization
+        return Promise.resolve(auth === 'Bearer access-2' ? jsonResponse(200, {}) : unauthorized())
+      }),
+    )
+
+    await Promise.all([apiRequest('/auth/me/'), apiRequest('/farmers/'), apiRequest('/crops/')])
+
+    expect(refreshCalls).toBe(1)
+  })
+
+  it('ends the session when the refresh token is rejected', async () => {
+    setTokens({ access: 'expired', refresh: 'expired-refresh' })
+    const onExpired = vi.fn()
+    setSessionExpiredHandler(onExpired)
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(unauthorized())))
+
+    const error = await catchApiError(apiRequest('/auth/me/'))
+
+    expect(error.status).toBe(401)
+    expect(onExpired).toHaveBeenCalledTimes(1)
+    expect(getAccessToken()).toBeNull()
+    expect(getRefreshToken()).toBeNull()
+  })
+
+  it('keeps the session when the refresh fails for a network reason', async () => {
+    setTokens({ access: 'expired', refresh: 'refresh-1' })
+    const onExpired = vi.fn()
+    setSessionExpiredHandler(onExpired)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url === '/api/v1/auth/token/refresh/'
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : Promise.resolve(unauthorized()),
+      ),
+    )
+
+    const error = await catchApiError(apiRequest('/auth/me/'))
+
+    expect(error.code).toBe('network_error')
+    expect(onExpired).not.toHaveBeenCalled()
+    expect(getRefreshToken()).toBe('refresh-1')
+  })
+
+  it('never refreshes or sends a token for a login attempt', async () => {
+    setTokens({ access: 'access-1', refresh: 'refresh-1' })
+    const onExpired = vi.fn()
+    setSessionExpiredHandler(onExpired)
+    const fetchMock = mockFetch(
+      jsonResponse(401, {
+        error: { code: 'no_active_account', message: 'No active account found.', details: {} },
+      }),
+    )
+
+    const error = await catchApiError(
+      apiRequest('/auth/login/', { method: 'POST', body: { email: 'a@b.c', password: 'x' } }),
+    )
+
+    expect(error.code).toBe('no_active_account')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(authHeader(fetchMock.mock.calls[0] as unknown as FetchCall)).toBeUndefined()
+    expect(onExpired).not.toHaveBeenCalled()
+  })
+
+  it('does not end a session that never existed', async () => {
+    const onExpired = vi.fn()
+    setSessionExpiredHandler(onExpired)
+    const fetchMock = mockFetch(unauthorized())
+
+    await catchApiError(apiRequest('/auth/me/'))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(onExpired).not.toHaveBeenCalled()
   })
 })

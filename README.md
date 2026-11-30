@@ -299,6 +299,12 @@ Run the backend dev server (`python manage.py runserver`, port 8000) at the same
 time: the Vite dev server forwards every `/api` request to it, so the browser
 only talks to one origin and no CORS setup is needed in development.
 
+Sign in at http://localhost:5173/login with a staff account, for example one of
+the [sample accounts](#sample-accounts) created by `python manage.py seed_demo`.
+The sidebar shows only the pages your role can use, and Settings lets you change
+your password. Signing in keeps you signed in across reloads until you log out or
+the refresh token expires (`JWT_REFRESH_DAYS`).
+
 ```bash
 npm test           # Vitest unit and component tests
 npm run lint       # oxlint

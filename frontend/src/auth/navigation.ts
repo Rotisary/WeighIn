@@ -1,0 +1,44 @@
+import { LayoutDashboard, Settings, type LucideIcon } from 'lucide-react'
+
+import type { Role } from './roles'
+
+export interface NavItem {
+  label: string
+  path: string
+  icon: LucideIcon
+  roles: readonly Role[]
+}
+
+export interface NavSection {
+  label: string
+  items: NavItem[]
+}
+
+export const ALL_ROLES: readonly Role[] = ['ADMIN', 'RECEIVING_OFFICER', 'QUALITY_INSPECTOR']
+
+/**
+ * The sidebar, in the frontend specification's section order (Overview,
+ * Procurement, Quality Control, Warehouse, Finance, System). Each feature adds
+ * its own items with the roles from project-plan decision 21; nothing links to
+ * a page that does not exist yet.
+ */
+export const NAVIGATION: NavSection[] = [
+  {
+    label: 'Overview',
+    items: [{ label: 'Dashboard', path: '/', icon: LayoutDashboard, roles: ALL_ROLES }],
+  },
+  {
+    label: 'System',
+    items: [{ label: 'Settings', path: '/settings', icon: Settings, roles: ALL_ROLES }],
+  },
+]
+
+/** The sections and items a role may use; sections left empty are dropped. */
+export function navigationFor(role: Role, sections: NavSection[] = NAVIGATION): NavSection[] {
+  return sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => item.roles.includes(role)),
+    }))
+    .filter((section) => section.items.length > 0)
+}

@@ -1,16 +1,47 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 
+import { AuthProvider } from '@/auth/AuthProvider'
+import { RequireAuth } from '@/auth/RequireAuth'
+import type { RouteHandle } from '@/components/AppHeader'
+import { AppLayout } from '@/components/AppLayout'
 import { Toaster } from '@/components/ui/sonner'
 import { createQueryClient } from '@/lib/queryClient'
+import DashboardPage from '@/pages/DashboardPage'
+import LoginPage from '@/pages/LoginPage'
 import NotFoundPage from '@/pages/NotFoundPage'
-import StartPage from '@/pages/StartPage'
+import SettingsPage from '@/pages/SettingsPage'
 
 const queryClient = createQueryClient()
 
+function crumb(...labels: string[]): RouteHandle {
+  return { crumb: labels }
+}
+
 const router = createBrowserRouter([
-  { path: '/', element: <StartPage /> },
-  { path: '*', element: <NotFoundPage /> },
+  {
+    element: (
+      <AuthProvider>
+        <Outlet />
+      </AuthProvider>
+    ),
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            element: <AppLayout />,
+            children: [
+              { path: '/', element: <DashboardPage />, handle: crumb('Overview', 'Dashboard') },
+              { path: '/settings', element: <SettingsPage />, handle: crumb('System', 'Settings') },
+              { path: '*', element: <NotFoundPage />, handle: crumb('Page not found') },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 ])
 
 export default function App() {
