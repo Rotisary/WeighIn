@@ -306,7 +306,9 @@ only talks to one origin and no CORS setup is needed in development.
 Sign in at http://localhost:5173/login with a staff account, for example one of
 the [sample accounts](#sample-accounts) created by `python manage.py seed_demo`.
 The sidebar shows only the pages your role can use, and Settings lets you change
-your password. Signing in keeps you signed in across reloads until you log out or
+your password. Under Procurement, administrators register, edit and deactivate
+farmers and crop types (a farmer's page also shows their totals and delivery and
+payment history); receiving officers can look up active farmers and crops. Signing in keeps you signed in across reloads until you log out or
 the refresh token expires (`JWT_REFRESH_DAYS`).
 
 ```bash

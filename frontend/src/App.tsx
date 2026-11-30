@@ -3,11 +3,18 @@ import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 
 import { AuthProvider } from '@/auth/AuthProvider'
 import { RequireAuth } from '@/auth/RequireAuth'
+import { RequireRole } from '@/auth/RequireRole'
 import type { RouteHandle } from '@/components/AppHeader'
 import { AppLayout } from '@/components/AppLayout'
 import { Toaster } from '@/components/ui/sonner'
 import { createQueryClient } from '@/lib/queryClient'
+import CropDetailPage from '@/pages/crops/CropDetailPage'
+import { EditCropPage, NewCropPage } from '@/pages/crops/CropFormPage'
+import CropListPage from '@/pages/crops/CropListPage'
 import DashboardPage from '@/pages/DashboardPage'
+import FarmerDetailPage from '@/pages/farmers/FarmerDetailPage'
+import { EditFarmerPage, NewFarmerPage } from '@/pages/farmers/FarmerFormPage'
+import FarmerListPage from '@/pages/farmers/FarmerListPage'
 import LoginPage from '@/pages/LoginPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import SettingsPage from '@/pages/SettingsPage'
@@ -34,6 +41,24 @@ const router = createBrowserRouter([
             element: <AppLayout />,
             children: [
               { path: '/', element: <DashboardPage />, handle: crumb('Overview', 'Dashboard') },
+              {
+                element: <RequireRole roles={['ADMIN', 'RECEIVING_OFFICER']} />,
+                children: [
+                  { path: '/farmers', element: <FarmerListPage />, handle: crumb('Procurement', 'Farmers') },
+                  { path: '/farmers/:id', element: <FarmerDetailPage />, handle: crumb('Procurement', 'Farmers', 'Farmer') },
+                  { path: '/crops', element: <CropListPage />, handle: crumb('Procurement', 'Crop Types') },
+                  { path: '/crops/:id', element: <CropDetailPage />, handle: crumb('Procurement', 'Crop Types', 'Crop') },
+                ],
+              },
+              {
+                element: <RequireRole roles={['ADMIN']} />,
+                children: [
+                  { path: '/farmers/new', element: <NewFarmerPage />, handle: crumb('Procurement', 'Farmers', 'Register') },
+                  { path: '/farmers/:id/edit', element: <EditFarmerPage />, handle: crumb('Procurement', 'Farmers', 'Edit') },
+                  { path: '/crops/new', element: <NewCropPage />, handle: crumb('Procurement', 'Crop Types', 'Add') },
+                  { path: '/crops/:id/edit', element: <EditCropPage />, handle: crumb('Procurement', 'Crop Types', 'Edit') },
+                ],
+              },
               { path: '/settings', element: <SettingsPage />, handle: crumb('System', 'Settings') },
               { path: '*', element: <NotFoundPage />, handle: crumb('Page not found') },
             ],

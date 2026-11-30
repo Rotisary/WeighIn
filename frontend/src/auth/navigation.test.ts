@@ -27,11 +27,20 @@ function labels(sections: NavSection[]) {
 }
 
 describe('navigationFor', () => {
-  it('gives every role the current Dashboard and Settings items', () => {
-    for (const role of ['ADMIN', 'RECEIVING_OFFICER', 'QUALITY_INSPECTOR'] as const) {
-      expect(labels(navigationFor(role))).toEqual(['Overview: Dashboard', 'System: Settings'])
+  it('follows decision 21 for the pages built so far', () => {
+    const procurementRoles = ['ADMIN', 'RECEIVING_OFFICER'] as const
+    for (const role of procurementRoles) {
+      expect(labels(navigationFor(role))).toEqual([
+        'Overview: Dashboard',
+        'Procurement: Farmers, Crop Types',
+        'System: Settings',
+      ])
     }
-    expect(NAVIGATION.map((section) => section.label)).toEqual(['Overview', 'System'])
+    expect(labels(navigationFor('QUALITY_INSPECTOR'))).toEqual([
+      'Overview: Dashboard',
+      'System: Settings',
+    ])
+    expect(NAVIGATION.map((section) => section.label)).toEqual(['Overview', 'Procurement', 'System'])
   })
 
   it('keeps only the items a role may use', () => {

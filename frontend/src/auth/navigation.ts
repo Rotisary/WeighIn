@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings, type LucideIcon } from 'lucide-react'
+import { LayoutDashboard, Settings, Sprout, Users, type LucideIcon } from 'lucide-react'
 
 import type { Role } from './roles'
 
@@ -15,6 +15,7 @@ export interface NavSection {
 }
 
 export const ALL_ROLES: readonly Role[] = ['ADMIN', 'RECEIVING_OFFICER', 'QUALITY_INSPECTOR']
+export const PROCUREMENT_ROLES: readonly Role[] = ['ADMIN', 'RECEIVING_OFFICER']
 
 /**
  * The sidebar, in the frontend specification's section order (Overview,
@@ -26,6 +27,13 @@ export const NAVIGATION: NavSection[] = [
   {
     label: 'Overview',
     items: [{ label: 'Dashboard', path: '/', icon: LayoutDashboard, roles: ALL_ROLES }],
+  },
+  {
+    label: 'Procurement',
+    items: [
+      { label: 'Farmers', path: '/farmers', icon: Users, roles: PROCUREMENT_ROLES },
+      { label: 'Crop Types', path: '/crops', icon: Sprout, roles: PROCUREMENT_ROLES },
+    ],
   },
   {
     label: 'System',

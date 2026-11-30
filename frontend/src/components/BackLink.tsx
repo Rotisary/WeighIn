@@ -1,0 +1,14 @@
+import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router'
+
+export function BackLink({ to, label }: { to: string; label: string }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+    >
+      <ArrowLeft className="size-3.5" aria-hidden="true" />
+      {label}
+    </Link>
+  )
+}
