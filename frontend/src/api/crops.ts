@@ -16,11 +16,12 @@ export const cropKeys = {
   detail: (id: number) => ['crops', id] as const,
 }
 
-export function useCrops(query: Record<string, string | number>) {
+export function useCrops(query: Record<string, string | number>, enabled = true) {
   return useQuery({
     queryKey: cropKeys.list(query),
     queryFn: () => apiRequest<Paginated<Crop>>('/crops/', { query }),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

@@ -79,7 +79,8 @@ describe('FarmerDetailPage', () => {
     expect(await screen.findByRole('heading', { name: /John Okafor/ })).toBeInTheDocument()
     expect(await screen.findByText('9,500.00 kg')).toBeInTheDocument()
     expect(screen.getAllByText('₦2,250,000.00').length).toBeGreaterThan(0)
-    expect(await screen.findByText('DEL-2026-00001', { selector: 'span' })).toBeInTheDocument()
+    const deliveryLinks = await screen.findAllByRole('link', { name: 'DEL-2026-00001' })
+    expect(deliveryLinks[0]).toHaveAttribute('href', '/deliveries/DEL-2026-00001')
     expect(screen.getByText('PAY-2026-00001')).toBeInTheDocument()
   })
 

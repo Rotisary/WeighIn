@@ -30,10 +30,11 @@ export function useFarmers(query: Record<string, string | number>) {
   })
 }
 
-export function useFarmer(id: number) {
+export function useFarmer(id: number, enabled = true) {
   return useQuery({
     queryKey: farmerKeys.detail(id),
     queryFn: () => apiRequest<Farmer>(`/farmers/${id}/`),
+    enabled,
   })
 }
 

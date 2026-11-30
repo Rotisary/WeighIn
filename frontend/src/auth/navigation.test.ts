@@ -32,12 +32,13 @@ describe('navigationFor', () => {
     for (const role of procurementRoles) {
       expect(labels(navigationFor(role))).toEqual([
         'Overview: Dashboard',
-        'Procurement: Farmers, Crop Types',
+        'Procurement: Farmers, Crop Types, Deliveries',
         'System: Settings',
       ])
     }
     expect(labels(navigationFor('QUALITY_INSPECTOR'))).toEqual([
       'Overview: Dashboard',
+      'Procurement: Deliveries',
       'System: Settings',
     ])
     expect(NAVIGATION.map((section) => section.label)).toEqual(['Overview', 'Procurement', 'System'])

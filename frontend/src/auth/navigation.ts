@@ -1,4 +1,4 @@
-import { LayoutDashboard, Settings, Sprout, Users, type LucideIcon } from 'lucide-react'
+import { LayoutDashboard, Settings, Sprout, Truck, Users, type LucideIcon } from 'lucide-react'
 
 import type { Role } from './roles'
 
@@ -33,6 +33,7 @@ export const NAVIGATION: NavSection[] = [
     items: [
       { label: 'Farmers', path: '/farmers', icon: Users, roles: PROCUREMENT_ROLES },
       { label: 'Crop Types', path: '/crops', icon: Sprout, roles: PROCUREMENT_ROLES },
+      { label: 'Deliveries', path: '/deliveries', icon: Truck, roles: ALL_ROLES },
     ],
   },
   {

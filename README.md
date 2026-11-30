@@ -308,7 +308,11 @@ the [sample accounts](#sample-accounts) created by `python manage.py seed_demo`.
 The sidebar shows only the pages your role can use, and Settings lets you change
 your password. Under Procurement, administrators register, edit and deactivate
 farmers and crop types (a farmer's page also shows their totals and delivery and
-payment history); receiving officers can look up active farmers and crops. Signing in keeps you signed in across reloads until you log out or
+payment history); receiving officers can look up active farmers and crops.
+Deliveries lists what each role may see; receiving officers register deliveries
+there, and every delivery page shows its processing timeline with the
+delivery, weighing, quality assessment, warehouse and (for administrators)
+payment details. Signing in keeps you signed in across reloads until you log out or
 the refresh token expires (`JWT_REFRESH_DAYS`).
 
 ```bash

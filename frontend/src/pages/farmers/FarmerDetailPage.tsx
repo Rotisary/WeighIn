@@ -28,7 +28,15 @@ import { usePageParam } from '@/lib/useListParams'
 import { DeactivateFarmerDialog } from './DeactivateFarmerDialog'
 
 const DELIVERY_COLUMNS: Column<Delivery>[] = [
-  { key: 'reference', header: 'Reference', cell: (d) => <span className="font-medium">{d.delivery_reference}</span> },
+  {
+    key: 'reference',
+    header: 'Reference',
+    cell: (d) => (
+      <Link to={`/deliveries/${d.delivery_reference}`} className="font-medium text-primary hover:underline">
+        {d.delivery_reference}
+      </Link>
+    ),
+  },
   { key: 'crop', header: 'Crop', cell: (d) => d.crop.name },
   { key: 'date', header: 'Delivery date', cell: (d) => formatDate(d.delivery_date) },
   { key: 'net', header: 'Net weight', align: 'right', cell: (d) => formatKg(d.net_weight) },
@@ -37,7 +45,15 @@ const DELIVERY_COLUMNS: Column<Delivery>[] = [
 
 const PAYMENT_COLUMNS: Column<FarmerPayment>[] = [
   { key: 'reference', header: 'Reference', cell: (p) => <span className="font-medium">{p.payment_reference}</span> },
-  { key: 'delivery', header: 'Delivery', cell: (p) => p.delivery_reference },
+  {
+    key: 'delivery',
+    header: 'Delivery',
+    cell: (p) => (
+      <Link to={`/deliveries/${p.delivery_reference}`} className="text-primary hover:underline">
+        {p.delivery_reference}
+      </Link>
+    ),
+  },
   { key: 'quantity', header: 'Accepted', align: 'right', cell: (p) => formatKg(p.accepted_quantity) },
   { key: 'total', header: 'Total', align: 'right', cell: (p) => formatNaira(p.total_amount) },
   { key: 'status', header: 'Status', cell: (p) => <StatusBadge status={p.status} /> },

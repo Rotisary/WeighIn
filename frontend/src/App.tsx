@@ -12,6 +12,9 @@ import CropDetailPage from '@/pages/crops/CropDetailPage'
 import { EditCropPage, NewCropPage } from '@/pages/crops/CropFormPage'
 import CropListPage from '@/pages/crops/CropListPage'
 import DashboardPage from '@/pages/DashboardPage'
+import DeliveryDetailPage from '@/pages/deliveries/DeliveryDetailPage'
+import DeliveryListPage from '@/pages/deliveries/DeliveryListPage'
+import NewDeliveryPage from '@/pages/deliveries/NewDeliveryPage'
 import FarmerDetailPage from '@/pages/farmers/FarmerDetailPage'
 import { EditFarmerPage, NewFarmerPage } from '@/pages/farmers/FarmerFormPage'
 import FarmerListPage from '@/pages/farmers/FarmerListPage'
@@ -41,6 +44,18 @@ const router = createBrowserRouter([
             element: <AppLayout />,
             children: [
               { path: '/', element: <DashboardPage />, handle: crumb('Overview', 'Dashboard') },
+              { path: '/deliveries', element: <DeliveryListPage />, handle: crumb('Procurement', 'Deliveries') },
+              {
+                path: '/deliveries/:reference',
+                element: <DeliveryDetailPage />,
+                handle: crumb('Procurement', 'Deliveries', 'Delivery'),
+              },
+              {
+                element: <RequireRole roles={['RECEIVING_OFFICER']} />,
+                children: [
+                  { path: '/deliveries/new', element: <NewDeliveryPage />, handle: crumb('Procurement', 'Deliveries', 'Register') },
+                ],
+              },
               {
                 element: <RequireRole roles={['ADMIN', 'RECEIVING_OFFICER']} />,
                 children: [

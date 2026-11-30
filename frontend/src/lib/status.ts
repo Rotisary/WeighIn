@@ -13,6 +13,8 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   RETURNED: { label: 'Returned', tone: 'muted' },
   PENDING: { label: 'Pending', tone: 'warning' },
   PAID: { label: 'Paid', tone: 'success' },
+  PASSED: { label: 'Passed', tone: 'success' },
+  FAILED: { label: 'Failed', tone: 'danger' },
 }
 
 export function statusLabel(status: string): string {
