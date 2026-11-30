@@ -51,12 +51,13 @@ and installed dependencies before adding machinery.
 
 ## Commands
 
-Run from the project root with the virtual environment active
-(`.venv\Scripts\Activate.ps1` in PowerShell, `source .venv/Scripts/activate` in
-Git Bash).
+The Django backend lives in `backend/`. Run these commands from `backend/` with
+the virtual environment active. The virtual environment is at the repo root
+(`..\.venv\Scripts\Activate.ps1` in PowerShell, `source ../.venv/Scripts/activate`
+in Git Bash, from `backend/`).
 
 - Install dependencies: `pip install -r requirements.txt`
-- Environment: copy `.env.example` to `.env` and set `SECRET_KEY` (see README)
+- Environment: copy `backend/.env.example` to `backend/.env` and set `SECRET_KEY` (see README)
 - Dev server: `python manage.py runserver` (http://127.0.0.1:8000, Swagger UI at `/api/docs/`)
 - System check: `python manage.py check`
 - Create migrations: `python manage.py makemigrations`

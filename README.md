@@ -20,9 +20,14 @@ quality inspector.
 - SQLite for development (PostgreSQL when deployed)
 - pytest and pytest-django for tests
 
+## Repository layout
+
+- `backend/` - the Django REST API (all commands below run from here)
+
 ## Setup
 
-1. Create and activate a virtual environment:
+1. From the repository root, create and activate a virtual environment, then
+   move into the backend folder:
 
    ```bash
    python -m venv .venv
@@ -30,6 +35,8 @@ quality inspector.
    .venv\Scripts\Activate.ps1
    # Git Bash / macOS / Linux
    source .venv/Scripts/activate   # or .venv/bin/activate
+
+   cd backend
    ```
 
 2. Install dependencies:
@@ -48,7 +55,7 @@ quality inspector.
    Paste the generated key into `.env` as `SECRET_KEY='<key>'` (keep the
    quotes).
 
-4. Set up the database (SQLite, `db.sqlite3` in the project root) and create
+4. Set up the database (SQLite, `backend/db.sqlite3`) and create
    an administrator account:
 
    ```bash
@@ -78,7 +85,7 @@ quality inspector.
 
 ## Database and migrations
 
-Development uses SQLite: `db.sqlite3` in the project root, created by the first
+Development uses SQLite: `backend/db.sqlite3`, created by the first
 migration. PostgreSQL is used only when the project is deployed: install a
 PostgreSQL driver (`pip install "psycopg[binary]"`, not included in
 `requirements.txt` during development) and set `DATABASE_URL` (for example
@@ -271,7 +278,7 @@ pytest
 
 The suite covers authentication, role permissions, every workflow rule, the
 calculations (net weight, inventory, payment totals) and the specification's
-acceptance scenarios A to F (`tests/test_acceptance.py`).
+acceptance scenarios A to F (`backend/tests/test_acceptance.py`).
 
 ## Sample accounts
 
