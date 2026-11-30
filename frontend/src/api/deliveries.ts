@@ -12,6 +12,17 @@ export type Weighing = components['schemas']['WeighingRecord']
 export type Assessment = components['schemas']['QualityAssessment']
 export type Intake = components['schemas']['WarehouseIntake']
 export type Payment = components['schemas']['FarmerPayment']
+export type WeighingInput = components['schemas']['WeighingCreateRequest']
+export type AssessmentInput = components['schemas']['QualityAssessmentCreateRequest']
+export type Grade = components['schemas']['QualityGradeEnum']
+export type AssessmentResult = components['schemas']['AssessmentResultEnum']
+
+export const GRADE_LABELS: Record<Grade, string> = {
+  GRADE_A: 'Grade A',
+  GRADE_B: 'Grade B',
+  GRADE_C: 'Grade C',
+  REJECTED: 'Rejected',
+}
 
 export const DELIVERY_STATUSES: DeliveryStatus[] = [
   'REGISTERED',
@@ -107,5 +118,55 @@ export function useRegisterDelivery() {
     mutationFn: (input: DeliveryInput) =>
       apiRequest<Delivery>('/deliveries/', { method: 'POST', body: input }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: deliveryKeys.all }),
+  })
+}
+
+/** Deliveries awaiting inspection, oldest first (admins and inspectors). */
+export function usePendingInspections(page: number) {
+  return useQuery({
+    queryKey: ['deliveries', 'pending', page] as const,
+    queryFn: () =>
+      apiRequest<Paginated<Delivery>>('/quality-assessments/pending/', { query: { page } }),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** After a workflow step, everything about deliveries may have changed. */
+function useRefreshDeliveries() {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: deliveryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['farmers'] }),
+    ])
+}
+
+export function useRecordWeighing(reference: string) {
+  const refresh = useRefreshDeliveries()
+  return useMutation({
+    mutationFn: (input: WeighingInput) =>
+      apiRequest<Weighing>(deliveryPath(reference, 'weighing/'), { method: 'POST', body: input }),
+    onSuccess: refresh,
+  })
+}
+
+export function useSubmitAssessment(reference: string) {
+  const refresh = useRefreshDeliveries()
+  return useMutation({
+    mutationFn: (input: AssessmentInput) =>
+      apiRequest<Assessment>(deliveryPath(reference, 'quality-assessment/'), {
+        method: 'POST',
+        body: input,
+      }),
+    onSuccess: refresh,
+  })
+}
+
+export function useReturnDelivery(reference: string) {
+  const refresh = useRefreshDeliveries()
+  return useMutation({
+    mutationFn: (remarks: string) =>
+      apiRequest<Delivery>(deliveryPath(reference, 'return/'), { method: 'POST', body: { remarks } }),
+    onSuccess: refresh,
   })
 }

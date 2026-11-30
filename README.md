@@ -312,7 +312,10 @@ payment history); receiving officers can look up active farmers and crops.
 Deliveries lists what each role may see; receiving officers register deliveries
 there, and every delivery page shows its processing timeline with the
 delivery, weighing, quality assessment, warehouse and (for administrators)
-payment details. Signing in keeps you signed in across reloads until you log out or
+payment details. Under Quality Control, receiving officers weigh their
+registered deliveries (with a live net-weight preview) and quality inspectors
+assess weighed deliveries after a confirmation; administrators and receiving
+officers return rejected deliveries from the delivery page. Signing in keeps you signed in across reloads until you log out or
 the refresh token expires (`JWT_REFRESH_DAYS`).
 
 ```bash

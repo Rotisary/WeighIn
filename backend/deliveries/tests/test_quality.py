@@ -243,3 +243,17 @@ def test_receiving_officer_cannot_see_pending_list(api_client, receiving_officer
 
 def test_anonymous_cannot_see_pending_list(api_client):
     assert api_client.get(PENDING_URL).status_code == 401
+
+
+def test_pending_queue_lists_net_weight_without_a_query_per_row(
+    api_client, quality_inspector, make_weighed_delivery, django_assert_max_num_queries
+):
+    for _ in range(5):
+        make_weighed_delivery()
+    api_client.force_authenticate(quality_inspector)
+
+    with django_assert_max_num_queries(4):
+        response = api_client.get("/api/v1/quality-assessments/pending/")
+
+    assert len(response.data["results"]) == 5
+    assert response.data["results"][0]["net_weight"] == "4500.00"

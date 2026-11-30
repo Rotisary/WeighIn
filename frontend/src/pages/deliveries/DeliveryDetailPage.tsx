@@ -2,6 +2,7 @@ import { ClipboardCheck, History, Package, Receipt, Scale, Truck, Warehouse } fr
 import { Link, useParams } from 'react-router'
 
 import {
+  GRADE_LABELS,
   useAssessment,
   useDelivery,
   useDeliveryPayment,
@@ -22,14 +23,8 @@ import { deliveryStages } from '@/lib/deliveryStages'
 import { formatDate, formatKg, formatNaira } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
 
+import { DeliveryActionButtons } from '../workflow/DeliveryActionButtons'
 import { formatDateTime, LockNote, Measures, PartBody, ProcessingTimeline } from './DeliveryParts'
-
-const GRADE_LABELS: Record<string, string> = {
-  GRADE_A: 'Grade A',
-  GRADE_B: 'Grade B',
-  GRADE_C: 'Grade C',
-  REJECTED: 'Rejected',
-}
 
 function DeliveryInformation({ delivery, linkFarmer }: { delivery: Delivery; linkFarmer: boolean }) {
   const farmer = linkFarmer ? (
@@ -115,7 +110,7 @@ function AssessmentSection({ reference }: { reference: string }) {
             />
             <DetailList
               items={[
-                ['Grade', GRADE_LABELS[record.quality_grade] ?? record.quality_grade],
+                ['Grade', GRADE_LABELS[record.quality_grade]],
                 ['Result', <StatusBadge key="result" status={record.assessment_result} />],
                 ['Inspected by', record.inspected_by.full_name],
                 ['Inspection date', formatDate(record.inspection_date)],
@@ -209,6 +204,7 @@ export default function DeliveryDetailPage() {
           </span>
         }
         description={`${data.farmer.full_name} delivered ${data.crop.name.toLowerCase()} at ${data.delivery_location} on ${formatDate(data.delivery_date)}.`}
+        actions={<DeliveryActionButtons delivery={data} />}
       />
 
       {timeline.isPending ? (

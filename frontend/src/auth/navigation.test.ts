@@ -28,20 +28,30 @@ function labels(sections: NavSection[]) {
 
 describe('navigationFor', () => {
   it('follows decision 21 for the pages built so far', () => {
-    const procurementRoles = ['ADMIN', 'RECEIVING_OFFICER'] as const
-    for (const role of procurementRoles) {
-      expect(labels(navigationFor(role))).toEqual([
-        'Overview: Dashboard',
-        'Procurement: Farmers, Crop Types, Deliveries',
-        'System: Settings',
-      ])
-    }
+    expect(labels(navigationFor('ADMIN'))).toEqual([
+      'Overview: Dashboard',
+      'Procurement: Farmers, Crop Types, Deliveries',
+      'Quality Control: Weighing, Quality Assessments',
+      'System: Settings',
+    ])
+    expect(labels(navigationFor('RECEIVING_OFFICER'))).toEqual([
+      'Overview: Dashboard',
+      'Procurement: Farmers, Crop Types, Deliveries',
+      'Quality Control: Weighing',
+      'System: Settings',
+    ])
     expect(labels(navigationFor('QUALITY_INSPECTOR'))).toEqual([
       'Overview: Dashboard',
       'Procurement: Deliveries',
+      'Quality Control: Quality Assessments',
       'System: Settings',
     ])
-    expect(NAVIGATION.map((section) => section.label)).toEqual(['Overview', 'Procurement', 'System'])
+    expect(NAVIGATION.map((section) => section.label)).toEqual([
+      'Overview',
+      'Procurement',
+      'Quality Control',
+      'System',
+    ])
   })
 
   it('keeps only the items a role may use', () => {

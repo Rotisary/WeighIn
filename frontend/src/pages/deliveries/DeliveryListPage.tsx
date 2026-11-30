@@ -1,4 +1,5 @@
-import { Eye, Plus, Truck } from 'lucide-react'
+import { ClipboardCheck, Eye, Plus, Scale, Truck, Undo2 } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { useCrops } from '@/api/crops'
@@ -15,9 +16,12 @@ import { EmptyState } from '@/components/States'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { deliveryActions } from '@/lib/deliveryActions'
 import { formatDate, formatKg } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
 import { useListParams } from '@/lib/useListParams'
+
+import { ReturnDeliveryDialog } from '../workflow/ReturnDeliveryDialog'
 
 const FILTERS = ['status', 'crop', 'farmer', 'delivery_date_after', 'delivery_date_before'] as const
 
@@ -38,6 +42,7 @@ export default function DeliveryListPage() {
   const canLookUp = role === 'ADMIN' || role === 'RECEIVING_OFFICER'
   const list = useListParams(FILTERS)
   const deliveries = useDeliveries(list.query)
+  const [toReturn, setToReturn] = useState<Delivery | null>(null)
   const crops = useCrops({ page_size: 100 }, canLookUp)
   const farmerId = Number(list.filters.farmer) || 0
   const farmer = useFarmer(farmerId, canLookUp && farmerId > 0)
@@ -132,12 +137,27 @@ export default function DeliveryListPage() {
       key: 'actions',
       header: <span className="sr-only">Actions</span>,
       align: 'right',
-      cell: (delivery) => (
-        <RowActions
-          label={`Actions for ${delivery.delivery_reference}`}
-          actions={[{ label: 'View details', icon: Eye, to: `/deliveries/${delivery.delivery_reference}` }]}
-        />
-      ),
+      cell: (delivery) => {
+        const allowed = deliveryActions(delivery, user)
+        const reference = delivery.delivery_reference
+        return (
+          <RowActions
+            label={`Actions for ${reference}`}
+            actions={[
+              { label: 'View details', icon: Eye, to: `/deliveries/${reference}` },
+              ...(allowed.includes('weigh')
+                ? [{ label: 'Record weighing', icon: Scale, to: `/deliveries/${reference}/weighing` }]
+                : []),
+              ...(allowed.includes('assess')
+                ? [{ label: 'Assess quality', icon: ClipboardCheck, to: `/deliveries/${reference}/assess` }]
+                : []),
+              ...(allowed.includes('return')
+                ? [{ label: 'Return to farmer', icon: Undo2, onSelect: () => setToReturn(delivery) }]
+                : []),
+            ]}
+          />
+        )
+      },
     },
   ]
 
@@ -259,6 +279,7 @@ export default function DeliveryListPage() {
           onPageChange={list.setPage}
         />
       </section>
+      <ReturnDeliveryDialog delivery={toReturn} onClose={() => setToReturn(null)} />
     </>
   )
 }

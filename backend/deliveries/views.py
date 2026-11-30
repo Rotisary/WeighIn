@@ -196,7 +196,7 @@ class PendingInspectionView(generics.ListAPIView):
 
     def get_queryset(self):
         return (
-            Delivery.objects.select_related("farmer", "crop", "received_by")
+            Delivery.objects.select_related("farmer", "crop", "received_by", "weighing")
             .filter(status=Status.AWAITING_INSPECTION)
             .order_by("created_at", "id")
         )

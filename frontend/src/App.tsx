@@ -21,6 +21,9 @@ import FarmerListPage from '@/pages/farmers/FarmerListPage'
 import LoginPage from '@/pages/LoginPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import SettingsPage from '@/pages/SettingsPage'
+import AssessmentPage from '@/pages/workflow/AssessmentPage'
+import { InspectionQueuePage, WeighingQueuePage } from '@/pages/workflow/QueuePages'
+import WeighingPage from '@/pages/workflow/WeighingPage'
 
 const queryClient = createQueryClient()
 
@@ -54,6 +57,35 @@ const router = createBrowserRouter([
                 element: <RequireRole roles={['RECEIVING_OFFICER']} />,
                 children: [
                   { path: '/deliveries/new', element: <NewDeliveryPage />, handle: crumb('Procurement', 'Deliveries', 'Register') },
+                  {
+                    path: '/deliveries/:reference/weighing',
+                    element: <WeighingPage />,
+                    handle: crumb('Quality Control', 'Weighing', 'Record weighing'),
+                  },
+                ],
+              },
+              {
+                element: <RequireRole roles={['ADMIN', 'RECEIVING_OFFICER']} />,
+                children: [{ path: '/weighing', element: <WeighingQueuePage />, handle: crumb('Quality Control', 'Weighing') }],
+              },
+              {
+                element: <RequireRole roles={['ADMIN', 'QUALITY_INSPECTOR']} />,
+                children: [
+                  {
+                    path: '/quality-assessments',
+                    element: <InspectionQueuePage />,
+                    handle: crumb('Quality Control', 'Quality Assessments'),
+                  },
+                ],
+              },
+              {
+                element: <RequireRole roles={['QUALITY_INSPECTOR']} />,
+                children: [
+                  {
+                    path: '/deliveries/:reference/assess',
+                    element: <AssessmentPage />,
+                    handle: crumb('Quality Control', 'Quality Assessments', 'Assess'),
+                  },
                 ],
               },
               {
