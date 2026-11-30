@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+/*
+ * WeighIn theme, ported from prototypes/theme.css (frontend specification
+ * section 2). Light theme only. shadcn/ui reads the standard variable names;
+ * note that shadcn's --accent is a hover surface, while the brand colour is
+ * --primary.
+ */
+:root {
+  --background: #f7f8f6;
+  --foreground: #202923;
+  --card: #ffffff;
+  --card-foreground: #202923;
+  --popover: #ffffff;
+  --popover-foreground: #202923;
+  --primary: #183c32;
+  --primary-hover: #285b49;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f4f1;
+  --secondary-foreground: #202923;
+  --muted: #f2f4f1;
+  --muted-foreground: #737d76;
+  --faint: #a2aaa4;
+  --accent: #e7efeb;
+  --accent-foreground: #183c32;
+  --destructive: #d65353;
+  --border: #e5e9e5;
+  --input: #d3dad4;
+  --ring: #183c32;
+  --radius: 10px;
+
+  --success: #27865b;
+  --success-soft: #e4f2ea;
+  --success-ink: #1d6a47;
+  --warning: #d89b3d;
+  --warning-soft: #fbf0de;
+  --warning-ink: #8f6114;
+  --danger-soft: #fbe8e8;
+  --danger-ink: #a93636;
+  --neutral-soft: #eef1ee;
+  --neutral-ink: #4d5850;
+
+  --chart-1: #183c32;
+  --chart-2: #3e8467;
+  --chart-3: #86bba1;
+  --chart-4: #c3ddcf;
+  --chart-5: #d89b3d;
+  --chart-grid: #edf0ed;
+
+  --overlay: rgba(32, 41, 35, 0.42);
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-ink);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-ink: var(--neutral-ink);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-grid: var(--chart-grid);
+  --color-overlay: var(--overlay);
+
+  /* 8-12px for buttons, inputs, cards and dialogs (specification section 2) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: var(--radius);
+  --radius-xl: 12px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "cv11" 1;
+  }
+}

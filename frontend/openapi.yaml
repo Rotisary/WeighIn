@@ -1,0 +1,3399 @@
+openapi: 3.0.3
+info:
+  title: WeighIn API
+  version: 1.0.0
+  description: |2
+
+    Agricultural Produce Delivery and Quality Assessment Management System: farmers,
+    deliveries, weighing, quality assessment, warehouse intake and farmer payment
+    records.
+
+    ## Authentication
+
+    1. Call `POST /api/v1/auth/login/` with your `email` and `password`.
+    2. Click **Authorize** and paste the returned `access` token.
+    3. When it expires, call `POST /api/v1/auth/token/refresh/` with the `refresh` token.
+
+    ## Roles
+
+    - `ADMIN`: users, farmers, crops, warehouses, warehouse intake, returns, payments,
+      dashboard and reports
+    - `RECEIVING_OFFICER`: registers and weighs deliveries, records warehouse intake, returns rejected produce
+    - `QUALITY_INSPECTOR`: assesses weighed deliveries
+
+    ## Delivery workflow
+
+    `REGISTERED -> WEIGHED -> AWAITING_INSPECTION -> ACCEPTED -> STORED`, or
+    `AWAITING_INSPECTION -> REJECTED -> RETURNED`. The status changes only through
+    the workflow endpoints (weighing, quality-assessment, warehouse-intake, return).
+
+    References: farmers `FARM-YYYY-NNNNN`, deliveries `DEL-YYYY-NNNNN` (used in
+    delivery URLs), payments `PAY-YYYY-NNNNN`. All quantities are in kilograms and
+    amounts in Naira. Recording a payment as paid does not transfer money.
+paths:
+  /api/v1/auth/change-password/:
+    post:
+      operationId: auth_change_password_create
+      summary: Change the logged-in user's password
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      summary: Log in with email and password to get access and refresh tokens
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+            examples:
+              EmailAndPassword:
+                value:
+                  email: you@example.com
+                  password: your-password
+                summary: Email and password
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPairRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      summary: Get the logged-in user's account
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/auth/token/refresh/:
+    post:
+      operationId: auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/crops/:
+    get:
+      operationId: crops_list
+      description: Crops are managed by admins; receiving officers can look up active
+        crops.
+      summary: List crops
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - crops
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCropList'
+          description: ''
+    post:
+      operationId: crops_create
+      description: Crops are managed by admins; receiving officers can look up active
+        crops.
+      summary: Register a crop
+      tags:
+      - crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CropRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CropRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CropRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Crop'
+          description: ''
+  /api/v1/crops/{id}/:
+    get:
+      operationId: crops_retrieve
+      description: Crops are managed by admins; receiving officers can look up active
+        crops.
+      summary: Get a crop
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this crop.
+        required: true
+      tags:
+      - crops
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Crop'
+          description: ''
+    patch:
+      operationId: crops_partial_update
+      description: Crops are managed by admins; receiving officers can look up active
+        crops.
+      summary: Update a crop
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this crop.
+        required: true
+      tags:
+      - crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCropRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCropRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCropRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Crop'
+          description: ''
+  /api/v1/crops/{id}/deactivate/:
+    post:
+      operationId: crops_deactivate_create
+      description: Crops are managed by admins; receiving officers can look up active
+        crops.
+      summary: Deactivate a crop
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this crop.
+        required: true
+      tags:
+      - crops
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Crop'
+          description: ''
+  /api/v1/dashboard/overview/:
+    get:
+      operationId: dashboard_overview_retrieve
+      summary: Operational dashboard (delivery statistics can be limited to a date
+        range)
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      tags:
+      - dashboard
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+  /api/v1/deliveries/:
+    get:
+      operationId: deliveries_list
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: List deliveries
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: integer
+      - in: query
+        name: delivery_date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: delivery_date_after
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: delivery_date_before
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: farmer
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: received_by
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ACCEPTED
+          - AWAITING_INSPECTION
+          - REGISTERED
+          - REJECTED
+          - RETURNED
+          - STORED
+          - WEIGHED
+        description: |-
+          * `REGISTERED` - Registered
+          * `WEIGHED` - Weighed
+          * `AWAITING_INSPECTION` - Awaiting inspection
+          * `ACCEPTED` - Accepted
+          * `REJECTED` - Rejected
+          * `STORED` - Stored
+          * `RETURNED` - Returned
+      tags:
+      - deliveries
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryList'
+          description: ''
+    post:
+      operationId: deliveries_create
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: Register a delivery
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryCreateRequest'
+            examples:
+              MaizeDelivery:
+                value:
+                  farmer: 1
+                  crop: 1
+                  estimated_quantity: '4500'
+                  delivery_location: Zaria collection centre
+                summary: Maize delivery
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliveryCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliveryCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{delivery_reference}/:
+    get:
+      operationId: deliveries_retrieve
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: Get a delivery by its reference
+      parameters:
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - deliveries
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{delivery_reference}/quality-assessment/:
+    get:
+      operationId: deliveries_quality_assessment_retrieve
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: Get a delivery's quality assessment
+      parameters:
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - deliveries
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualityAssessment'
+          description: ''
+    post:
+      operationId: deliveries_quality_assessment_create
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: Record the quality assessment of a weighed delivery
+      parameters:
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QualityAssessmentCreateRequest'
+            examples:
+              GradeAMaize:
+                value:
+                  moisture_content: '12'
+                  foreign_matter_percentage: '2'
+                  damaged_produce_percentage: '1'
+                  quality_grade: GRADE_A
+                  assessment_result: PASSED
+                  remarks: Clean, dry maize
+                summary: Grade A maize
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QualityAssessmentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QualityAssessmentCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QualityAssessment'
+          description: ''
+  /api/v1/deliveries/{delivery_reference}/return/:
+    post:
+      operationId: deliveries_return_create
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: Mark a rejected delivery as returned to the farmer
+      parameters:
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryReturnRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliveryReturnRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliveryReturnRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Delivery'
+          description: ''
+  /api/v1/deliveries/{delivery_reference}/timeline/:
+    get:
+      operationId: deliveries_timeline_list
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: Get a delivery's status history
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: integer
+      - in: query
+        name: delivery_date
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: delivery_date_after
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: delivery_date_before
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: farmer
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: received_by
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ACCEPTED
+          - AWAITING_INSPECTION
+          - REGISTERED
+          - REJECTED
+          - RETURNED
+          - STORED
+          - WEIGHED
+        description: |-
+          * `REGISTERED` - Registered
+          * `WEIGHED` - Weighed
+          * `AWAITING_INSPECTION` - Awaiting inspection
+          * `ACCEPTED` - Accepted
+          * `REJECTED` - Rejected
+          * `STORED` - Stored
+          * `RETURNED` - Returned
+      tags:
+      - deliveries
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryStatusHistory'
+          description: ''
+  /api/v1/deliveries/{delivery_reference}/warehouse-intake/:
+    get:
+      operationId: deliveries_warehouse_intake_retrieve
+      description: 'Storage of an accepted delivery: `deliveries/{reference}/warehouse-intake/`.'
+      summary: Get a delivery's warehouse intake
+      parameters:
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - deliveries
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarehouseIntake'
+          description: ''
+    post:
+      operationId: deliveries_warehouse_intake_create
+      description: 'Storage of an accepted delivery: `deliveries/{reference}/warehouse-intake/`.'
+      summary: Store an accepted delivery in a warehouse
+      parameters:
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseIntakeCreateRequest'
+            examples:
+              StoreTheFullDelivery:
+                value:
+                  warehouse: 1
+                  quantity_stored: '4500'
+                summary: Store the full delivery
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WarehouseIntakeCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WarehouseIntakeCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarehouseIntake'
+          description: ''
+  /api/v1/deliveries/{delivery_reference}/weighing/:
+    get:
+      operationId: deliveries_weighing_retrieve
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: Get a delivery's weighing record
+      parameters:
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - deliveries
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingRecord'
+          description: ''
+    post:
+      operationId: deliveries_weighing_create
+      description: Produce deliveries, addressed by their reference (for example DEL-2026-00001).
+      summary: Record the weighing of a registered delivery
+      parameters:
+      - in: path
+        name: delivery_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - deliveries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeighingCreateRequest'
+            examples:
+              LoadedTruck:
+                value:
+                  gross_weight: '6000'
+                  tare_weight: '1500'
+                summary: Loaded truck
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WeighingCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WeighingCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingRecord'
+          description: ''
+  /api/v1/farmers/:
+    get:
+      operationId: farmers_list
+      description: Farmers are managed by admins; receiving officers can look up active
+        farmers.
+      summary: List farmers
+      parameters:
+      - in: query
+        name: gender
+        schema:
+          type: string
+          enum:
+          - FEMALE
+          - MALE
+        description: |-
+          * `MALE` - Male
+          * `FEMALE` - Female
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: lga
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: state
+        schema:
+          type: string
+      tags:
+      - farmers
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFarmerList'
+          description: ''
+    post:
+      operationId: farmers_create
+      description: Farmers are managed by admins; receiving officers can look up active
+        farmers.
+      summary: Register a farmer
+      tags:
+      - farmers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FarmerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FarmerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FarmerRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Farmer'
+          description: ''
+  /api/v1/farmers/{id}/:
+    get:
+      operationId: farmers_retrieve
+      description: Farmers are managed by admins; receiving officers can look up active
+        farmers.
+      summary: Get a farmer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this farmer.
+        required: true
+      tags:
+      - farmers
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Farmer'
+          description: ''
+    patch:
+      operationId: farmers_partial_update
+      description: Farmers are managed by admins; receiving officers can look up active
+        farmers.
+      summary: Update a farmer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this farmer.
+        required: true
+      tags:
+      - farmers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFarmerRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFarmerRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFarmerRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Farmer'
+          description: ''
+  /api/v1/farmers/{id}/deactivate/:
+    post:
+      operationId: farmers_deactivate_create
+      description: Farmers are managed by admins; receiving officers can look up active
+        farmers.
+      summary: Deactivate a farmer
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this farmer.
+        required: true
+      tags:
+      - farmers
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Farmer'
+          description: ''
+  /api/v1/farmers/{id}/deliveries/:
+    get:
+      operationId: farmers_deliveries_list
+      description: Farmers are managed by admins; receiving officers can look up active
+        farmers.
+      summary: List a farmer's delivery history
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this farmer.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - farmers
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryList'
+          description: ''
+  /api/v1/farmers/{id}/payments/:
+    get:
+      operationId: farmers_payments_list
+      description: Farmers are managed by admins; receiving officers can look up active
+        farmers.
+      summary: List a farmer's payment history
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this farmer.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - farmers
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFarmerPaymentList'
+          description: ''
+  /api/v1/payments/:
+    get:
+      operationId: payments_list
+      description: Payment records for accepted deliveries. WeighIn records payments;
+        it moves no money.
+      summary: List farmer payments (?status=PENDING for outstanding)
+      parameters:
+      - in: query
+        name: farmer
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: payment_date_after
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: payment_date_before
+        schema:
+          type: string
+          format: date
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - PAID
+          - PENDING
+        description: |-
+          * `PENDING` - Pending
+          * `PAID` - Paid
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFarmerPaymentList'
+          description: ''
+    post:
+      operationId: payments_create
+      description: Payment records for accepted deliveries. WeighIn records payments;
+        it moves no money.
+      summary: Create a payment record for an accepted or stored delivery
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FarmerPaymentCreateRequest'
+            examples:
+              500NairaPerKg:
+                value:
+                  delivery: DEL-2026-00001
+                  price_per_unit: '500'
+                summary: 500 Naira per kg
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FarmerPaymentCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FarmerPaymentCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmerPayment'
+          description: ''
+  /api/v1/payments/{payment_reference}/:
+    get:
+      operationId: payments_retrieve
+      description: Payment records for accepted deliveries. WeighIn records payments;
+        it moves no money.
+      summary: Get a payment by its reference
+      parameters:
+      - in: path
+        name: payment_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmerPayment'
+          description: ''
+  /api/v1/payments/{payment_reference}/mark-paid/:
+    post:
+      operationId: payments_mark_paid_create
+      description: Payment records for accepted deliveries. WeighIn records payments;
+        it moves no money.
+      summary: Record that the farmer was paid outside WeighIn (no money is transferred)
+      parameters:
+      - in: path
+        name: payment_reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmerPayment'
+          description: ''
+  /api/v1/payments/summary/:
+    get:
+      operationId: payments_summary_retrieve
+      description: Payment records for accepted deliveries. WeighIn records payments;
+        it moves no money.
+      summary: Outstanding (pending) and completed (paid) payment totals
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentTotals'
+          description: ''
+  /api/v1/quality-assessments/pending/:
+    get:
+      operationId: quality_assessments_pending_list
+      summary: List deliveries awaiting quality inspection (oldest first)
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - quality-assessments
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryList'
+          description: ''
+  /api/v1/reports/deliveries/:
+    get:
+      operationId: reports_deliveries_list
+      summary: Delivery report (filter by date range, farmer, crop and status)
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: integer
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: farmer
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - ACCEPTED
+          - AWAITING_INSPECTION
+          - REGISTERED
+          - REJECTED
+          - RETURNED
+          - STORED
+          - WEIGHED
+        description: |-
+          * `REGISTERED` - Registered
+          * `WEIGHED` - Weighed
+          * `AWAITING_INSPECTION` - Awaiting inspection
+          * `ACCEPTED` - Accepted
+          * `REJECTED` - Rejected
+          * `STORED` - Stored
+          * `RETURNED` - Returned
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryReportRowList'
+          description: ''
+  /api/v1/reports/deliveries/export/:
+    get:
+      operationId: reports_deliveries_export_retrieve
+      summary: Export the delivery report as CSV (same filters, all rows)
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/reports/inventory/:
+    get:
+      operationId: reports_inventory_list
+      summary: 'Inventory report: stock per warehouse and crop'
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: integer
+      - in: query
+        name: warehouse
+        schema:
+          type: integer
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InventoryLine'
+          description: ''
+  /api/v1/reports/payments/:
+    get:
+      operationId: reports_payments_retrieve
+      summary: 'Payments report: payments matching the filters, with their totals'
+      parameters:
+      - in: query
+        name: farmer
+        schema:
+          type: integer
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: payment_date_after
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: payment_date_before
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Payment or delivery reference
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - PAID
+          - PENDING
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentReport'
+          description: ''
+  /api/v1/users/:
+    get:
+      operationId: users_list
+      description: Admin-only management of staff accounts. Users are deactivated,
+        never deleted.
+      summary: List users
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - ADMIN
+          - QUALITY_INSPECTOR
+          - RECEIVING_OFFICER
+        description: |-
+          * `ADMIN` - Administrator
+          * `RECEIVING_OFFICER` - Receiving officer
+          * `QUALITY_INSPECTOR` - Quality inspector
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: ''
+    post:
+      operationId: users_create
+      description: Admin-only management of staff accounts. Users are deactivated,
+        never deleted.
+      summary: Create a user
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/:
+    get:
+      operationId: users_retrieve
+      description: Admin-only management of staff accounts. Users are deactivated,
+        never deleted.
+      summary: Get a user
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: users_partial_update
+      description: Admin-only management of staff accounts. Users are deactivated,
+        never deleted.
+      summary: Update a user
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdateRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/deactivate/:
+    post:
+      operationId: users_deactivate_create
+      description: Admin-only management of staff accounts. Users are deactivated,
+        never deleted.
+      summary: Deactivate a user
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/warehouses/:
+    get:
+      operationId: warehouses_list
+      description: Warehouses are managed by admins; receiving officers can look up
+        active ones.
+      summary: List warehouses
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - warehouses
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWarehouseList'
+          description: ''
+    post:
+      operationId: warehouses_create
+      description: Warehouses are managed by admins; receiving officers can look up
+        active ones.
+      summary: Register a warehouse
+      tags:
+      - warehouses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarehouseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WarehouseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WarehouseRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
+  /api/v1/warehouses/{id}/:
+    get:
+      operationId: warehouses_retrieve
+      description: Warehouses are managed by admins; receiving officers can look up
+        active ones.
+      summary: Get a warehouse
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this warehouse.
+        required: true
+      tags:
+      - warehouses
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
+    patch:
+      operationId: warehouses_partial_update
+      description: Warehouses are managed by admins; receiving officers can look up
+        active ones.
+      summary: Update a warehouse
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this warehouse.
+        required: true
+      tags:
+      - warehouses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWarehouseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWarehouseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWarehouseRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
+  /api/v1/warehouses/{id}/deactivate/:
+    post:
+      operationId: warehouses_deactivate_create
+      description: Warehouses are managed by admins; receiving officers can look up
+        active ones.
+      summary: Deactivate a warehouse
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this warehouse.
+        required: true
+      tags:
+      - warehouses
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Warehouse'
+          description: ''
+  /api/v1/warehouses/{id}/intakes/:
+    get:
+      operationId: warehouses_intakes_list
+      description: Warehouses are managed by admins; receiving officers can look up
+        active ones.
+      summary: List the deliveries stored in a warehouse (intake history)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this warehouse.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - warehouses
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWarehouseIntakeList'
+          description: ''
+  /api/v1/warehouses/{id}/inventory/:
+    get:
+      operationId: warehouses_inventory_retrieve
+      description: Warehouses are managed by admins; receiving officers can look up
+        active ones.
+      summary: Get a warehouse's inventory, grouped by crop
+      parameters:
+      - in: query
+        name: crop
+        schema:
+          type: integer
+        description: Only this crop
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this warehouse.
+        required: true
+      tags:
+      - warehouses
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarehouseInventory'
+          description: ''
+components:
+  schemas:
+    AssessmentResultEnum:
+      enum:
+      - PASSED
+      - FAILED
+      type: string
+      description: |-
+        * `PASSED` - Passed
+        * `FAILED` - Failed
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - current_password
+      - new_password
+    Crop:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        category:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+        default_unit:
+          $ref: '#/components/schemas/UnitEnum'
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - is_active
+      - name
+      - updated_at
+    CropInventory:
+      type: object
+      properties:
+        crop:
+          $ref: '#/components/schemas/CropRef'
+        total_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - crop
+      - total_quantity
+    CropRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    CropRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        category:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+        default_unit:
+          $ref: '#/components/schemas/UnitEnum'
+      required:
+      - category
+      - name
+    CropStats:
+      type: object
+      properties:
+        crop:
+          $ref: '#/components/schemas/CropRef'
+        delivery_count:
+          type: integer
+        quantity_received:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        quantity_accepted:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - crop
+      - delivery_count
+      - quantity_accepted
+      - quantity_received
+    CropSummary:
+      type: object
+      description: Compact crop representation nested in other resources.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        default_unit:
+          $ref: '#/components/schemas/UnitEnum'
+      required:
+      - id
+      - name
+    Dashboard:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/Period'
+        totals:
+          $ref: '#/components/schemas/OverviewTotals'
+        by_crop:
+          type: array
+          items:
+            $ref: '#/components/schemas/CropStats'
+        by_status:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusCount'
+        top_farmers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopFarmer'
+        inventory:
+          type: array
+          items:
+            $ref: '#/components/schemas/CropInventory'
+      required:
+      - by_crop
+      - by_status
+      - inventory
+      - period
+      - top_farmers
+      - totals
+    Delivery:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        delivery_reference:
+          type: string
+          readOnly: true
+        farmer:
+          allOf:
+          - $ref: '#/components/schemas/FarmerSummary'
+          readOnly: true
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/CropSummary'
+          readOnly: true
+        delivery_date:
+          type: string
+          format: date
+          readOnly: true
+        estimated_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          readOnly: true
+        delivery_location:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          readOnly: true
+        remarks:
+          type: string
+          readOnly: true
+        received_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - crop
+      - delivery_date
+      - delivery_location
+      - delivery_reference
+      - estimated_quantity
+      - farmer
+      - id
+      - received_by
+      - remarks
+      - status
+      - unit
+      - updated_at
+    DeliveryCreateRequest:
+      type: object
+      description: Input for registering a delivery. Reference, status and officer
+        are set by the server.
+      properties:
+        farmer:
+          type: integer
+        crop:
+          type: integer
+        delivery_date:
+          type: string
+          format: date
+        estimated_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          default: KG
+        delivery_location:
+          type: string
+          minLength: 1
+          maxLength: 255
+        remarks:
+          type: string
+      required:
+      - crop
+      - delivery_location
+      - estimated_quantity
+      - farmer
+    DeliveryReportRow:
+      type: object
+      description: One delivery with the outcome of every workflow step (null when
+        not reached).
+      properties:
+        delivery_reference:
+          type: string
+        farmer:
+          $ref: '#/components/schemas/ReportFarmer'
+        crop:
+          $ref: '#/components/schemas/CropRef'
+        delivery_date:
+          type: string
+          format: date
+        net_weight:
+          type: string
+          nullable: true
+          readOnly: true
+        assessment_result:
+          type: string
+          nullable: true
+          readOnly: true
+        status:
+          type: string
+        warehouse:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+        payment_status:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - assessment_result
+      - crop
+      - delivery_date
+      - delivery_reference
+      - farmer
+      - net_weight
+      - payment_status
+      - status
+      - warehouse
+    DeliveryReturnRequest:
+      type: object
+      properties:
+        remarks:
+          type: string
+          default: ''
+    DeliveryStatusEnum:
+      enum:
+      - REGISTERED
+      - WEIGHED
+      - AWAITING_INSPECTION
+      - ACCEPTED
+      - REJECTED
+      - STORED
+      - RETURNED
+      type: string
+      description: |-
+        * `REGISTERED` - Registered
+        * `WEIGHED` - Weighed
+        * `AWAITING_INSPECTION` - Awaiting inspection
+        * `ACCEPTED` - Accepted
+        * `REJECTED` - Rejected
+        * `STORED` - Stored
+        * `RETURNED` - Returned
+    DeliveryStatusHistory:
+      type: object
+      properties:
+        from_status:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        to_status:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          readOnly: true
+        changed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+      required:
+      - changed_at
+      - changed_by
+      - from_status
+      - note
+      - to_status
+    Farmer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        farmer_code:
+          type: string
+          readOnly: true
+        first_name:
+          type: string
+          maxLength: 100
+        last_name:
+          type: string
+          maxLength: 100
+        full_name:
+          type: string
+          readOnly: true
+        phone_number:
+          type: string
+          maxLength: 20
+        gender:
+          $ref: '#/components/schemas/GenderEnum'
+        state:
+          type: string
+          maxLength: 100
+        lga:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+          maxLength: 255
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - address
+      - created_at
+      - farmer_code
+      - first_name
+      - full_name
+      - gender
+      - id
+      - is_active
+      - last_name
+      - lga
+      - phone_number
+      - state
+      - updated_at
+    FarmerPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        payment_reference:
+          type: string
+          readOnly: true
+        delivery_reference:
+          type: string
+          readOnly: true
+        farmer:
+          allOf:
+          - $ref: '#/components/schemas/FarmerSummary'
+          readOnly: true
+        accepted_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        price_per_unit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        total_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,2})?$
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/FarmerPaymentStatusEnum'
+          readOnly: true
+        payment_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        remarks:
+          type: string
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - accepted_quantity
+      - created_at
+      - created_by
+      - delivery_reference
+      - farmer
+      - id
+      - payment_date
+      - payment_reference
+      - price_per_unit
+      - remarks
+      - status
+      - total_amount
+      - updated_at
+    FarmerPaymentCreateRequest:
+      type: object
+      description: Quantity, total, farmer and status are always set by the server.
+      properties:
+        delivery:
+          type: string
+          minLength: 1
+          description: Delivery reference, for example DEL-2026-00001.
+        price_per_unit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Price per kilogram in Naira.
+        remarks:
+          type: string
+          default: ''
+      required:
+      - delivery
+      - price_per_unit
+    FarmerPaymentStatusEnum:
+      enum:
+      - PENDING
+      - PAID
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `PAID` - Paid
+    FarmerRef:
+      type: object
+      properties:
+        id:
+          type: integer
+        farmer_code:
+          type: string
+        full_name:
+          type: string
+      required:
+      - farmer_code
+      - full_name
+      - id
+    FarmerRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        phone_number:
+          type: string
+          minLength: 1
+          maxLength: 20
+        gender:
+          $ref: '#/components/schemas/GenderEnum'
+        state:
+          type: string
+          minLength: 1
+          maxLength: 100
+        lga:
+          type: string
+          minLength: 1
+          maxLength: 100
+        address:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+      - address
+      - first_name
+      - gender
+      - last_name
+      - lga
+      - phone_number
+      - state
+    FarmerSummary:
+      type: object
+      description: Compact farmer representation nested in other resources.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        farmer_code:
+          type: string
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        phone_number:
+          type: string
+          maxLength: 14
+      required:
+      - farmer_code
+      - full_name
+      - id
+      - phone_number
+    GenderEnum:
+      enum:
+      - MALE
+      - FEMALE
+      type: string
+      description: |-
+        * `MALE` - Male
+        * `FEMALE` - Female
+    InventoryCrop:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        default_unit:
+          type: string
+      required:
+      - default_unit
+      - id
+      - name
+    InventoryLine:
+      type: object
+      properties:
+        warehouse:
+          $ref: '#/components/schemas/InventoryWarehouse'
+        crop:
+          $ref: '#/components/schemas/InventoryCrop'
+        total_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - crop
+      - total_quantity
+      - warehouse
+    InventoryWarehouse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
+    NullEnum:
+      enum:
+      - null
+    OverviewTotals:
+      type: object
+      properties:
+        total_farmers:
+          type: integer
+        total_deliveries:
+          type: integer
+        awaiting_inspection:
+          type: integer
+        accepted_deliveries:
+          type: integer
+        rejected_deliveries:
+          type: integer
+        stored_deliveries:
+          type: integer
+        quantity_received:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        quantity_accepted:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        quantity_stored:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        pending_payments:
+          type: integer
+        outstanding_payment_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        completed_payments:
+          type: integer
+        completed_payment_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - accepted_deliveries
+      - awaiting_inspection
+      - completed_payment_amount
+      - completed_payments
+      - outstanding_payment_amount
+      - pending_payments
+      - quantity_accepted
+      - quantity_received
+      - quantity_stored
+      - rejected_deliveries
+      - stored_deliveries
+      - total_deliveries
+      - total_farmers
+    PaginatedCropList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Crop'
+    PaginatedDeliveryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delivery'
+    PaginatedDeliveryReportRowList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryReportRow'
+    PaginatedFarmerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Farmer'
+    PaginatedFarmerPaymentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FarmerPayment'
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PaginatedWarehouseIntakeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WarehouseIntake'
+    PaginatedWarehouseList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warehouse'
+    PatchedCropRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        category:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+        default_unit:
+          $ref: '#/components/schemas/UnitEnum'
+    PatchedFarmerRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        phone_number:
+          type: string
+          minLength: 1
+          maxLength: 20
+        gender:
+          $ref: '#/components/schemas/GenderEnum'
+        state:
+          type: string
+          minLength: 1
+          maxLength: 100
+        lga:
+          type: string
+          minLength: 1
+          maxLength: 100
+        address:
+          type: string
+          minLength: 1
+          maxLength: 255
+    PatchedUserUpdateRequest:
+      type: object
+      description: Admin edits to a user. Status and password are not editable here.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+    PatchedWarehouseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        location:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+    PaymentReport:
+      type: object
+      description: 'Documents the payments report: the paginated list plus totals
+        for the filters.'
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FarmerPayment'
+        summary:
+          $ref: '#/components/schemas/PaymentTotals'
+      required:
+      - count
+      - next
+      - previous
+      - results
+      - summary
+    PaymentTotals:
+      type: object
+      properties:
+        pending_count:
+          type: integer
+        pending_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        paid_count:
+          type: integer
+        paid_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - paid_amount
+      - paid_count
+      - pending_amount
+      - pending_count
+    Period:
+      type: object
+      properties:
+        date_from:
+          type: string
+          format: date
+          nullable: true
+        date_to:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - date_from
+      - date_to
+    QualityAssessment:
+      type: object
+      properties:
+        delivery_reference:
+          type: string
+          readOnly: true
+        delivery_status:
+          type: string
+          readOnly: true
+        moisture_content:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        foreign_matter_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        damaged_produce_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        quality_grade:
+          allOf:
+          - $ref: '#/components/schemas/QualityGradeEnum'
+          readOnly: true
+        assessment_result:
+          allOf:
+          - $ref: '#/components/schemas/AssessmentResultEnum'
+          readOnly: true
+        remarks:
+          type: string
+          readOnly: true
+        inspected_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        inspection_date:
+          type: string
+          format: date
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assessment_result
+      - created_at
+      - damaged_produce_percentage
+      - delivery_reference
+      - delivery_status
+      - foreign_matter_percentage
+      - inspected_by
+      - inspection_date
+      - moisture_content
+      - quality_grade
+      - remarks
+    QualityAssessmentCreateRequest:
+      type: object
+      properties:
+        moisture_content:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        foreign_matter_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        damaged_produce_percentage:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        quality_grade:
+          $ref: '#/components/schemas/QualityGradeEnum'
+        assessment_result:
+          $ref: '#/components/schemas/AssessmentResultEnum'
+        remarks:
+          type: string
+          default: ''
+        inspection_date:
+          type: string
+          format: date
+      required:
+      - assessment_result
+      - damaged_produce_percentage
+      - foreign_matter_percentage
+      - moisture_content
+      - quality_grade
+    QualityGradeEnum:
+      enum:
+      - GRADE_A
+      - GRADE_B
+      - GRADE_C
+      - REJECTED
+      type: string
+      description: |-
+        * `GRADE_A` - Grade A
+        * `GRADE_B` - Grade B
+        * `GRADE_C` - Grade C
+        * `REJECTED` - Rejected
+    ReportFarmer:
+      type: object
+      properties:
+        id:
+          type: integer
+        farmer_code:
+          type: string
+        full_name:
+          type: string
+        phone_number:
+          type: string
+      required:
+      - farmer_code
+      - full_name
+      - id
+      - phone_number
+    RoleEnum:
+      enum:
+      - ADMIN
+      - RECEIVING_OFFICER
+      - QUALITY_INSPECTOR
+      type: string
+      description: |-
+        * `ADMIN` - Administrator
+        * `RECEIVING_OFFICER` - Receiving officer
+        * `QUALITY_INSPECTOR` - Quality inspector
+    StatusCount:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - status
+    TokenObtainPair:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+    TokenObtainPairRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+      required:
+      - access
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - refresh
+    TopFarmer:
+      type: object
+      properties:
+        farmer:
+          $ref: '#/components/schemas/FarmerRef'
+        delivery_count:
+          type: integer
+        total_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - delivery_count
+      - farmer
+      - total_quantity
+    UnitEnum:
+      enum:
+      - KG
+      type: string
+      description: '* `KG` - Kilogram'
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - first_name
+      - id
+      - is_active
+      - last_name
+      - role
+      - updated_at
+    UserCreateRequest:
+      type: object
+      description: Admin edits to a user. Status and password are not editable here.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - first_name
+      - last_name
+      - password
+      - role
+    UserSummary:
+      type: object
+      description: Compact user representation nested in other resources.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+      required:
+      - full_name
+      - id
+    Warehouse:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        location:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_active
+      - location
+      - name
+      - updated_at
+    WarehouseIntake:
+      type: object
+      properties:
+        delivery_reference:
+          type: string
+          readOnly: true
+        delivery_status:
+          type: string
+          readOnly: true
+        farmer:
+          allOf:
+          - $ref: '#/components/schemas/FarmerSummary'
+          readOnly: true
+        crop:
+          allOf:
+          - $ref: '#/components/schemas/CropSummary'
+          readOnly: true
+        warehouse:
+          allOf:
+          - $ref: '#/components/schemas/WarehouseSummary'
+          readOnly: true
+        quantity_stored:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          readOnly: true
+        stored_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        storage_date:
+          type: string
+          format: date
+          readOnly: true
+        remarks:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - crop
+      - delivery_reference
+      - delivery_status
+      - farmer
+      - quantity_stored
+      - remarks
+      - storage_date
+      - stored_by
+      - unit
+      - warehouse
+    WarehouseIntakeCreateRequest:
+      type: object
+      properties:
+        warehouse:
+          type: integer
+        quantity_stored:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          default: KG
+        storage_date:
+          type: string
+          format: date
+        remarks:
+          type: string
+          default: ''
+      required:
+      - quantity_stored
+      - warehouse
+    WarehouseInventory:
+      type: object
+      properties:
+        warehouse:
+          $ref: '#/components/schemas/InventoryWarehouse'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WarehouseInventoryItem'
+      required:
+      - items
+      - warehouse
+    WarehouseInventoryItem:
+      type: object
+      properties:
+        crop:
+          $ref: '#/components/schemas/InventoryCrop'
+        total_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - crop
+      - total_quantity
+    WarehouseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        location:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+      required:
+      - location
+      - name
+    WarehouseSummary:
+      type: object
+      description: Compact warehouse representation nested in other resources.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+      required:
+      - id
+      - name
+    WeighingCreateRequest:
+      type: object
+      properties:
+        gross_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        tare_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        net_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: Optional. If sent, it must equal gross_weight - tare_weight.
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          default: KG
+        weighing_date:
+          type: string
+          format: date
+        remarks:
+          type: string
+          default: ''
+      required:
+      - gross_weight
+      - tare_weight
+    WeighingRecord:
+      type: object
+      properties:
+        delivery_reference:
+          type: string
+          readOnly: true
+        delivery_status:
+          type: string
+          readOnly: true
+        gross_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        tare_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        net_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          readOnly: true
+        weighed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        weighing_date:
+          type: string
+          format: date
+          readOnly: true
+        remarks:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - delivery_reference
+      - delivery_status
+      - gross_weight
+      - net_weight
+      - remarks
+      - tare_weight
+      - unit
+      - weighed_by
+      - weighing_date
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

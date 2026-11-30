@@ -23,6 +23,12 @@ staticfiles/
 .env.*
 !.env.example
 
+# Node / frontend
+node_modules/
+dist/
+*.tsbuildinfo
+*.local
+
 # Editors / OS
 .vscode/
 .idea/

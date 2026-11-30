@@ -9,15 +9,20 @@ attribution.
 ## What this is
 
 **WeighIn** - Agricultural Produce Delivery and Quality Assessment Management
-System. A backend-only REST API (MVP) that lets an agro-processing company's
-staff register farmers, record produce deliveries, weigh them, run quality
-inspections, store accepted produce in warehouses, return rejected produce, and
-track payments owed to farmers. Three staff roles: admin, receiving officer,
-quality inspector.
+System (MVP). A monorepo with a REST API in `backend/` and a staff web app in
+`frontend/` that let an agro-processing company's staff register farmers, record
+produce deliveries, weigh them, run quality inspections, store accepted produce
+in warehouses, return rejected produce, and track payments owed to farmers.
+Three staff roles: admin, receiving officer, quality inspector.
 
-Stack: Python 3.13, Django 6.1, Django REST Framework, SimpleJWT,
+Backend stack: Python 3.13, Django 6.1, Django REST Framework, SimpleJWT,
 drf-spectacular (Swagger UI at `/api/docs/`), django-environ. SQLite for all
 development; PostgreSQL only when deploying.
+
+Frontend stack: React + TypeScript built with Vite, Tailwind CSS, shadcn/ui,
+React Router, TanStack Query, Sonner, Lucide, Vitest. It talks to the API only
+through `frontend/src/api/client.ts`; the API stays the authority for every
+business rule.
 
 ## How to write code here
 
@@ -27,6 +32,8 @@ development; PostgreSQL only when deploying.
   stay thin; serializers validate and shape data.
 - Delivery status changes only through workflow operations, never by editing
   the status field.
+- The frontend holds no business rules: it may hide actions and validate early,
+  but the API's answer is final.
 - No Celery, Redis, Docker, microservices or external integrations. Do not
   invent requirements beyond the spec.
 
@@ -51,10 +58,11 @@ and installed dependencies before adding machinery.
 
 ## Commands
 
-The Django backend lives in `backend/`. Run these commands from `backend/` with
-the virtual environment active. The virtual environment is at the repo root
-(`..\.venv\Scripts\Activate.ps1` in PowerShell, `source ../.venv/Scripts/activate`
-in Git Bash, from `backend/`).
+### Backend (from `backend/`)
+
+Run these with the virtual environment active. The virtual environment is at the
+repo root (`..\.venv\Scripts\Activate.ps1` in PowerShell,
+`source ../.venv/Scripts/activate` in Git Bash, from `backend/`).
 
 - Install dependencies: `pip install -r requirements.txt`
 - Environment: copy `backend/.env.example` to `backend/.env` and set `SECRET_KEY` (see README)
@@ -64,11 +72,27 @@ in Git Bash, from `backend/`).
 - Apply migrations: `python manage.py migrate`
 - Admin user: `python manage.py createsuperuser`
 - Test: `pytest`
+- Write the API schema for the frontend: `python manage.py spectacular --file ../frontend/openapi.yaml --validate`
 
-There is no build step, and no lint, format, or typecheck tool is configured.
+The backend has no build step, and no lint, format, or typecheck tool.
 
-`pytest` is the test gate: logic-bearing changes ship with passing tests, and the
-suite must be green before a step is approved or work is committed.
+### Frontend (from `frontend/`)
+
+Needs Node 22+. The dev server proxies `/api` to the backend on port 8000, so run
+both dev servers together.
+
+- Install dependencies: `npm install`
+- Dev server: `npm run dev` (http://localhost:5173)
+- Test: `npm test`
+- Lint: `npm run lint`
+- Build (typecheck + bundle): `npm run build`
+- Regenerate API types after the schema changes: `npm run gen:api`
+
+### Test gate
+
+`pytest` and `npm test` are the test gate: logic-bearing changes ship with passing
+tests, and both suites must be green (plus `npm run lint` and `npm run build` for
+frontend changes) before a step is approved or work is committed.
 
 ## Commits
 

@@ -2,12 +2,14 @@
 
 Agricultural Produce Delivery and Quality Assessment Management System.
 
-WeighIn is a backend-only REST API that digitises how an agro-processing company
-receives produce from smallholder farmers: registering farmers and deliveries,
-weighing produce, recording quality inspections, storing accepted produce in
-warehouses, returning rejected produce, and tracking the payments owed to
-farmers. Staff use it through three roles: administrator, receiving officer and
-quality inspector.
+WeighIn digitises how an agro-processing company receives produce from
+smallholder farmers: registering farmers and deliveries, weighing produce,
+recording quality inspections, storing accepted produce in warehouses, returning
+rejected produce, and tracking the payments owed to farmers. Staff use it
+through three roles: administrator, receiving officer and quality inspector.
+
+It is a monorepo: a Django REST API in `backend/` and a React staff web app in
+`frontend/`. The web app is being built feature by feature; the API is complete.
 
 ## Tech stack
 
@@ -19,10 +21,13 @@ quality inspector.
 - django-filter for list filtering
 - SQLite for development (PostgreSQL when deployed)
 - pytest and pytest-django for tests
+- Frontend: React and TypeScript with Vite, Tailwind CSS, shadcn/ui, React
+  Router, TanStack Query and Vitest (see [Frontend](#frontend))
 
 ## Repository layout
 
-- `backend/` - the Django REST API (all commands below run from here)
+- `backend/` - the Django REST API (the setup and API sections below run from here)
+- `frontend/` - the React staff web app (see [Frontend](#frontend))
 
 ## Setup
 
@@ -279,6 +284,36 @@ pytest
 The suite covers authentication, role permissions, every workflow rule, the
 calculations (net weight, inventory, payment totals) and the specification's
 acceptance scenarios A to F (`backend/tests/test_acceptance.py`).
+
+## Frontend
+
+The staff web app lives in `frontend/`. It needs Node 22 or newer.
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Run the backend dev server (`python manage.py runserver`, port 8000) at the same
+time: the Vite dev server forwards every `/api` request to it, so the browser
+only talks to one origin and no CORS setup is needed in development.
+
+```bash
+npm test           # Vitest unit and component tests
+npm run lint       # oxlint
+npm run build      # TypeScript check and production bundle in frontend/dist/
+```
+
+The TypeScript types for the API are generated from the backend's OpenAPI schema.
+After an API change, regenerate both files and commit them:
+
+```bash
+cd backend
+python manage.py spectacular --file ../frontend/openapi.yaml --validate
+cd ../frontend
+npm run gen:api    # writes src/api/schema.d.ts
+```
 
 ## Sample accounts
 
