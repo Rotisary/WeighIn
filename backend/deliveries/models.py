@@ -9,7 +9,7 @@ from agriculture.models import Unit
 class DeliveryQuerySet(models.QuerySet):
     def visible_to(self, user):
         """Deliveries a user may see. Anything else is reported as not found."""
-        deliveries = self.select_related("farmer", "crop", "received_by")
+        deliveries = self.select_related("farmer", "crop", "received_by", "weighing")
         role = getattr(user, "role", None)
 
         if role == User.Role.ADMIN:

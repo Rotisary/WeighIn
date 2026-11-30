@@ -14,6 +14,14 @@ class DeliverySerializer(serializers.ModelSerializer):
     farmer = FarmerSummarySerializer(read_only=True)
     crop = CropSummarySerializer(read_only=True)
     received_by = UserSummarySerializer(read_only=True)
+    # Null until the delivery is weighed; the frontend's deliveries table shows it.
+    net_weight = serializers.DecimalField(
+        source="weighing.net_weight",
+        max_digits=12,
+        decimal_places=2,
+        read_only=True,
+        allow_null=True,
+    )
 
     class Meta:
         model = Delivery
@@ -24,6 +32,7 @@ class DeliverySerializer(serializers.ModelSerializer):
             "crop",
             "delivery_date",
             "estimated_quantity",
+            "net_weight",
             "unit",
             "delivery_location",
             "status",

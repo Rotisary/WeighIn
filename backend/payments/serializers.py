@@ -56,3 +56,17 @@ class PaymentTotalsSerializer(serializers.Serializer):
     pending_amount = serializers.DecimalField(max_digits=18, decimal_places=2)
     paid_count = serializers.IntegerField()
     paid_amount = serializers.DecimalField(max_digits=18, decimal_places=2)
+
+
+class FarmerTotalsSerializer(serializers.Serializer):
+    """One farmer's delivery and payment totals (GET /farmers/{id}/summary/).
+
+    Lives here, next to PaymentTotalsSerializer, because this module already
+    depends on the farmers app; the reverse import would be circular.
+    """
+
+    farmer = FarmerSummarySerializer()
+    delivery_count = serializers.IntegerField()
+    quantity_supplied = serializers.DecimalField(max_digits=18, decimal_places=2)
+    quantity_accepted = serializers.DecimalField(max_digits=18, decimal_places=2)
+    payments = PaymentTotalsSerializer()

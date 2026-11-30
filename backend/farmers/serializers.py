@@ -48,3 +48,4 @@ class FarmerSummarySerializer(serializers.ModelSerializer):
     class Meta:
         model = Farmer
         fields = ["id", "farmer_code", "full_name", "phone_number"]
+

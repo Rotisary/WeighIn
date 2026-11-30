@@ -150,6 +150,7 @@ Roles: `ADMIN`, `RECEIVING_OFFICER`, `QUALITY_INSPECTOR`.
 | `GET /api/v1/farmers/{id}/` | admin, receiving officer | Get one farmer |
 | `PATCH /api/v1/farmers/{id}/` | admin | Update a farmer's details |
 | `POST /api/v1/farmers/{id}/deactivate/` | admin | Deactivate a farmer (farmers are never deleted) |
+| `GET /api/v1/farmers/{id}/summary/` | admin | Delivery count, net weight supplied and accepted, and pending and paid payment totals |
 
 Phone numbers must be Nigerian mobile numbers (`08031234567`, `2348031234567`
 or `+2348031234567`) and are stored as `+2348031234567`. `?search=` matches
@@ -188,6 +189,9 @@ A delivery is addressed by its reference, for example
 | `POST /api/v1/deliveries/{reference}/return/` | admin, receiving officer | Mark a rejected delivery as returned to the farmer (optional `remarks`) |
 | `POST /api/v1/deliveries/{reference}/warehouse-intake/` | admin, receiving officer | Store an accepted delivery (`warehouse`, `quantity_stored`, optional `storage_date`, `remarks`) |
 | `GET /api/v1/deliveries/{reference}/warehouse-intake/` | all roles (see visibility) | Get the warehouse intake |
+
+Every delivery object includes `net_weight`, which is `null` until the delivery
+is weighed.
 
 Visibility: admins see every delivery; receiving officers see the deliveries
 they registered plus accepted deliveries; quality inspectors see deliveries

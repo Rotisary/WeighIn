@@ -231,3 +231,51 @@ def test_quality_inspector_also_sees_deliveries_they_assessed(
     ]
     api_client.force_authenticate(make_user("QUALITY_INSPECTOR"))
     assert api_client.get(DELIVERIES_URL).data["count"] == 0
+
+
+def test_net_weight_is_null_until_the_delivery_is_weighed(api_client, admin_user, make_delivery):
+    delivery = make_delivery()
+    api_client.force_authenticate(admin_user)
+
+    listed = api_client.get(DELIVERIES_URL).data["results"][0]
+    detail = api_client.get(delivery_url(delivery)).data
+
+    assert listed["net_weight"] is None
+    assert detail["net_weight"] is None
+
+
+def test_net_weight_shows_the_weighed_net_weight(
+    api_client, admin_user, farmer, make_weighed_delivery
+):
+    delivery = make_weighed_delivery(gross="6000.00", tare="1500.00")
+    api_client.force_authenticate(admin_user)
+
+    listed = api_client.get(DELIVERIES_URL).data["results"][0]
+    detail = api_client.get(delivery_url(delivery)).data
+    history = api_client.get(f"/api/v1/farmers/{farmer.pk}/deliveries/").data["results"][0]
+
+    assert listed["net_weight"] == "4500.00"
+    assert detail["net_weight"] == "4500.00"
+    assert history["net_weight"] == "4500.00"
+
+
+def test_net_weight_cannot_be_sent_when_registering(officer_client, farmer, crop):
+    response = officer_client.post(
+        DELIVERIES_URL, delivery_payload(farmer, crop, net_weight="9999.00"), format="json"
+    )
+
+    assert response.status_code == 201
+    assert response.data["net_weight"] is None
+
+
+def test_listing_deliveries_does_not_query_weighing_per_row(
+    api_client, admin_user, make_weighed_delivery, django_assert_max_num_queries
+):
+    for _ in range(5):
+        make_weighed_delivery()
+    api_client.force_authenticate(admin_user)
+
+    with django_assert_max_num_queries(4):
+        response = api_client.get(DELIVERIES_URL)
+
+    assert len(response.data["results"]) == 5

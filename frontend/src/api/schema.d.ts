@@ -428,6 +428,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/farmers/{id}/summary/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a farmer's delivery and payment totals
+         * @description Farmers are managed by admins; receiving officers can look up active farmers.
+         */
+        get: operations["farmers_summary_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/": {
         parameters: {
             query?: never;
@@ -845,6 +865,8 @@ export interface components {
             readonly delivery_date: string;
             /** Format: decimal */
             readonly estimated_quantity: string;
+            /** Format: decimal */
+            readonly net_weight: string | null;
             readonly unit: components["schemas"]["UnitEnum"];
             readonly delivery_location: string;
             readonly status: components["schemas"]["DeliveryStatusEnum"];
@@ -982,6 +1004,21 @@ export interface components {
             readonly farmer_code: string;
             readonly full_name: string;
             phone_number: string;
+        };
+        /**
+         * @description One farmer's delivery and payment totals (GET /farmers/{id}/summary/).
+         *
+         *     Lives here, next to PaymentTotalsSerializer, because this module already
+         *     depends on the farmers app; the reverse import would be circular.
+         */
+        FarmerTotals: {
+            farmer: components["schemas"]["FarmerSummary"];
+            delivery_count: number;
+            /** Format: decimal */
+            quantity_supplied: string;
+            /** Format: decimal */
+            quantity_accepted: string;
+            payments: components["schemas"]["PaymentTotals"];
         };
         /**
          * @description * `MALE` - Male
@@ -2143,6 +2180,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedFarmerPaymentList"];
+                };
+            };
+        };
+    };
+    farmers_summary_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A unique integer value identifying this farmer. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FarmerTotals"];
                 };
             };
         };

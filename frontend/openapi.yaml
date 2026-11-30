@@ -1061,6 +1061,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedFarmerPaymentList'
           description: ''
+  /api/v1/farmers/{id}/summary/:
+    get:
+      operationId: farmers_summary_retrieve
+      description: Farmers are managed by admins; receiving officers can look up active
+        farmers.
+      summary: Get a farmer's delivery and payment totals
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this farmer.
+        required: true
+      tags:
+      - farmers
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmerTotals'
+          description: ''
   /api/v1/payments/:
     get:
       operationId: payments_list
@@ -2045,6 +2070,12 @@ components:
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
           readOnly: true
+        net_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
         unit:
           allOf:
           - $ref: '#/components/schemas/UnitEnum'
@@ -2080,6 +2111,7 @@ components:
       - estimated_quantity
       - farmer
       - id
+      - net_weight
       - received_by
       - remarks
       - status
@@ -2437,6 +2469,34 @@ components:
       - full_name
       - id
       - phone_number
+    FarmerTotals:
+      type: object
+      description: |-
+        One farmer's delivery and payment totals (GET /farmers/{id}/summary/).
+
+        Lives here, next to PaymentTotalsSerializer, because this module already
+        depends on the farmers app; the reverse import would be circular.
+      properties:
+        farmer:
+          $ref: '#/components/schemas/FarmerSummary'
+        delivery_count:
+          type: integer
+        quantity_supplied:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        quantity_accepted:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+        payments:
+          $ref: '#/components/schemas/PaymentTotals'
+      required:
+      - delivery_count
+      - farmer
+      - payments
+      - quantity_accepted
+      - quantity_supplied
     GenderEnum:
       enum:
       - MALE
