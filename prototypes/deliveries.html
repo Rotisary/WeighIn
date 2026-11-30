@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deliveries - WeighIn (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .farmer-cell { display: flex; flex-direction: column; line-height: 1.25; }
+  .farmer-cell .code { color: var(--muted); font-size: 11px; }
+  table.data td { height: 44px; }
+  .menu-anchor { position: relative; }
+  .menu {
+    position: absolute; right: 8px; top: 34px; z-index: 3; width: 210px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md); padding: var(--space-1); text-align: left;
+  }
+  .menu a { display: flex; align-items: center; gap: var(--space-2); padding: 7px var(--space-2); border-radius: 6px; font-size: var(--text-sm); color: var(--text); }
+  .menu a:hover, .menu a.hl { background: var(--surface-muted); }
+  .menu .sep { height: 1px; background: var(--border); margin: var(--space-1) 0; }
+  .you { font-size: 11px; color: var(--accent); background: var(--accent-soft); padding: 1px 6px; border-radius: var(--radius-pill); margin-left: 4px; }
+  .summary-row { display: flex; gap: var(--space-2); }
+  .search .input { width: 290px; }
+  .summary-pill b { font-variant-numeric: tabular-nums; }
+  .summary-pill {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    padding: 6px var(--space-3); border-radius: var(--radius-sm);
+    background: var(--surface); border: 1px solid var(--border); font-size: var(--text-sm); color: var(--muted);
+  }
+  .summary-pill b { color: var(--text); font-weight: var(--weight-semibold); }
+  .summary-pill.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .summary-pill.on b { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><i data-lucide="scale" class="icon"></i></div>
+      <span class="brand-name">WeighIn</span>
+      <a href="#" class="brand-collapse" aria-label="Collapse sidebar"><i data-lucide="panel-left" class="icon"></i></a>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Overview</div>
+      <a class="nav-item" href="#"><i data-lucide="layout-dashboard" class="icon"></i>Dashboard</a>
+      <div class="nav-label">Procurement</div>
+      <a class="nav-item" href="#"><i data-lucide="users" class="icon"></i>Farmers</a>
+      <a class="nav-item" href="#"><i data-lucide="sprout" class="icon"></i>Crop Types</a>
+      <a class="nav-item active" href="deliveries.html"><i data-lucide="truck" class="icon"></i>Deliveries</a>
+      <div class="nav-label">Quality Control</div>
+      <a class="nav-item" href="#"><i data-lucide="scale" class="icon"></i>Weighing<span class="nav-count">3</span></a>
+      <div class="nav-label">System</div>
+      <a class="nav-item" href="#"><i data-lucide="settings" class="icon"></i>Settings</a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="avatar">SO</div>
+      <div class="who"><div class="name">Samuel Ojo</div><div class="role">Receiving officer</div></div>
+      <a href="#" class="logout" aria-label="Log out"><i data-lucide="log-out" class="icon"></i></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Procurement</span><i data-lucide="chevron-right" class="icon icon-sm"></i><span class="current">Deliveries</span></div>
+      <div class="topbar-right">
+        <div class="user-menu"><div class="avatar">SO</div>Samuel Ojo <span class="role-tag">Receiving officer</span><i data-lucide="chevron-down" class="icon icon-sm muted"></i></div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Deliveries</h1>
+          <p class="page-desc">Deliveries you registered, plus accepted deliveries ready for warehouse intake.</p>
+        </div>
+        <div class="page-actions">
+          <a class="btn btn-primary" href="#"><i data-lucide="plus" class="icon"></i>Register delivery</a>
+        </div>
+      </div>
+
+      <div class="summary-row">
+        <span class="summary-pill on"><b>64</b> All</span>
+        <span class="summary-pill"><b>3</b> Registered</span>
+        <span class="summary-pill"><b>5</b> Awaiting inspection</span>
+        <span class="summary-pill"><b>7</b> Accepted</span>
+        <span class="summary-pill"><b>2</b> Rejected</span>
+      </div>
+
+      <section class="card">
+        <div class="toolbar">
+          <label class="search"><i data-lucide="search" class="icon"></i><input class="input" placeholder="Search reference, e.g. DEL-2026-00184"></label>
+          <div class="select" style="width: 150px;"><span class="placeholder">Status</span><i data-lucide="chevron-down" class="icon icon-sm muted"></i></div>
+          <div class="select" style="width: 130px;"><span class="placeholder">Crop</span><i data-lucide="chevron-down" class="icon icon-sm muted"></i></div>
+          <div class="select" style="width: 170px;"><span class="placeholder">Farmer</span><i data-lucide="chevron-down" class="icon icon-sm muted"></i></div>
+          <div class="select" style="width: 215px;"><span><i data-lucide="calendar" class="icon icon-sm muted" style="vertical-align:-2px"></i>&nbsp; 1 Nov - 30 Nov 2026</span><i data-lucide="chevron-down" class="icon icon-sm muted"></i></div>
+        </div>
+        <div class="chips">
+          <span class="chip">Delivery date: 1 Nov - 30 Nov 2026 <span class="x"><i data-lucide="x" class="icon icon-sm"></i></span></span>
+          <button class="link-btn">Clear all</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th><span class="sort">Reference <i data-lucide="arrow-down" class="icon icon-sm"></i></span></th>
+                <th>Farmer</th>
+                <th>Crop</th>
+                <th class="right">Est. quantity</th>
+                <th class="right">Net weight</th>
+                <th>Delivery date</th>
+                <th>Received by</th>
+                <th>Status</th>
+                <th class="right"><span class="sr-only"></span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="ref">DEL-2026-00186</td><td><div class="farmer-cell">Zainab Sani<span class="code">FARM-2026-00311</span></div></td><td>Rice</td><td class="right">2,000.00 kg</td><td class="right faint">-</td><td>30 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-registered">Registered</span></td>
+                <td class="right menu-anchor"><span class="row-menu" style="background: var(--surface-muted); color: var(--text)"><i data-lucide="more-horizontal" class="icon"></i></span>
+                  <div class="menu">
+                    <a href="delivery-detail.html" class="hl"><i data-lucide="eye" class="icon"></i>View details</a>
+                    <a href="#"><i data-lucide="scale" class="icon"></i>Record weighing</a>
+                    <div class="sep"></div>
+                    <a href="#"><i data-lucide="history" class="icon"></i>View timeline</a>
+                  </div>
+                </td></tr>
+              <tr><td class="ref">DEL-2026-00185</td><td><div class="farmer-cell">Ibrahim Musa<span class="code">FARM-2026-00187</span></div></td><td>Sorghum</td><td class="right">3,000.00 kg</td><td class="right">2,840.00 kg</td><td>30 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-awaiting">Awaiting inspection</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00184</td><td><div class="farmer-cell">John Okafor<span class="code">FARM-2026-00001</span></div></td><td>Maize</td><td class="right">4,500.00 kg</td><td class="right">4,500.00 kg</td><td>29 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-accepted">Accepted</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00183</td><td><div class="farmer-cell">Halima Abubakar<span class="code">FARM-2026-00094</span></div></td><td>Soybeans</td><td class="right">2,100.00 kg</td><td class="right">1,960.00 kg</td><td>29 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-rejected">Rejected</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00180</td><td><div class="farmer-cell">Chukwuemeka Eze<span class="code">FARM-2026-00143</span></div></td><td>Maize</td><td class="right">5,500.00 kg</td><td class="right">5,312.00 kg</td><td>28 Nov 2026</td><td>Fatima Lawal</td><td><span class="badge s-accepted">Accepted</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00178</td><td><div class="farmer-cell">Tunde Bakare<span class="code">FARM-2026-00052</span></div></td><td>Cassava</td><td class="right">3,400.00 kg</td><td class="right">3,215.50 kg</td><td>27 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-stored">Stored</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00176</td><td><div class="farmer-cell">Grace Danjuma<span class="code">FARM-2026-00228</span></div></td><td>Millet</td><td class="right">1,200.00 kg</td><td class="right">1,120.00 kg</td><td>27 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-returned">Returned</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00175</td><td><div class="farmer-cell">Amina Yusuf<span class="code">FARM-2026-00017</span></div></td><td>Rice</td><td class="right">2,600.00 kg</td><td class="right faint">-</td><td>26 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-registered">Registered</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00171</td><td><div class="farmer-cell">Musa Garba<span class="code">FARM-2026-00276</span></div></td><td>Sorghum</td><td class="right">4,000.00 kg</td><td class="right">3,870.00 kg</td><td>26 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-awaiting">Awaiting inspection</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00168</td><td><div class="farmer-cell">Ngozi Okeke<span class="code">FARM-2026-00119</span></div></td><td>Soybeans</td><td class="right">1,800.00 kg</td><td class="right">1,742.25 kg</td><td>25 Nov 2026</td><td>Fatima Lawal</td><td><span class="badge s-accepted">Accepted</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00166</td><td><div class="farmer-cell">Emeka Nwosu<span class="code">FARM-2026-00203</span></div></td><td>Maize</td><td class="right">6,000.00 kg</td><td class="right">5,880.00 kg</td><td>25 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-stored">Stored</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00163</td><td><div class="farmer-cell">Funke Adebayo<span class="code">FARM-2026-00158</span></div></td><td>Cassava</td><td class="right">2,900.00 kg</td><td class="right">2,764.00 kg</td><td>24 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-awaiting">Awaiting inspection</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00160</td><td><div class="farmer-cell">Abdullahi Sule<span class="code">FARM-2026-00241</span></div></td><td>Rice</td><td class="right">3,300.00 kg</td><td class="right">3,190.00 kg</td><td>24 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-stored">Stored</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00157</td><td><div class="farmer-cell">Blessing Udo<span class="code">FARM-2026-00265</span></div></td><td>Maize</td><td class="right">3,500.00 kg</td><td class="right">3,402.75 kg</td><td>23 Nov 2026</td><td>Daniel Akpan</td><td><span class="badge s-accepted">Accepted</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00155</td><td><div class="farmer-cell">Yakubu Danladi<span class="code">FARM-2026-00133</span></div></td><td>Millet</td><td class="right">1,500.00 kg</td><td class="right">1,455.00 kg</td><td>23 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-rejected">Rejected</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00152</td><td><div class="farmer-cell">Kemi Afolabi<span class="code">FARM-2026-00076</span></div></td><td>Soybeans</td><td class="right">2,200.00 kg</td><td class="right">2,135.00 kg</td><td>22 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-stored">Stored</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00149</td><td><div class="farmer-cell">Sani Abdullahi<span class="code">FARM-2026-00299</span></div></td><td>Sorghum</td><td class="right">2,700.00 kg</td><td class="right faint">-</td><td>22 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-registered">Registered</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00146</td><td><div class="farmer-cell">Rukayat Bello<span class="code">FARM-2026-00168</span></div></td><td>Rice</td><td class="right">3,100.00 kg</td><td class="right">3,024.00 kg</td><td>21 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-awaiting">Awaiting inspection</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00142</td><td><div class="farmer-cell">Peter Onyeka<span class="code">FARM-2026-00184</span></div></td><td>Maize</td><td class="right">4,800.00 kg</td><td class="right">4,655.50 kg</td><td>21 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-stored">Stored</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+              <tr><td class="ref">DEL-2026-00139</td><td><div class="farmer-cell">Hauwa Ibrahim<span class="code">FARM-2026-00212</span></div></td><td>Cassava</td><td class="right">2,500.00 kg</td><td class="right">2,410.00 kg</td><td>20 Nov 2026</td><td>Samuel Ojo<span class="you">You</span></td><td><span class="badge s-awaiting">Awaiting inspection</span></td><td class="right"><span class="row-menu"><i data-lucide="more-horizontal" class="icon"></i></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <span>Showing <b style="color: var(--text)">1-20</b> of 64 deliveries</span>
+          <div class="pages">
+            <span>Page 1 of 4</span>
+            <button class="btn btn-secondary btn-sm" disabled style="opacity: .5"><i data-lucide="chevron-left" class="icon icon-sm"></i>Previous</button>
+            <button class="btn btn-secondary btn-sm">Next<i data-lucide="chevron-right" class="icon icon-sm"></i></button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>lucide.createIcons();</script>
+</body>
+</html>
