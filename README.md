@@ -318,7 +318,10 @@ chosen period, recent deliveries and recent activity; receiving officers and
 quality inspectors see counts and recent rows from their own work queues.
 Administrators also get Reports: the delivery report (date range, farmer, crop
 and status filters, with "Export CSV" for every matching row), the payment
-report with its outstanding and completed totals, and the inventory report. Under Procurement, administrators register, edit and deactivate
+report with its outstanding and completed totals, and the inventory report.
+The app is built for desktop first and stays usable on tablets and phones: below
+1024 px wide the sidebar opens from the menu button, and wide tables scroll
+inside their card. Under Procurement, administrators register, edit and deactivate
 farmers and crop types (a farmer's page also shows their totals and delivery and
 payment history); receiving officers can look up active farmers and crops.
 Deliveries lists what each role may see; receiving officers register deliveries

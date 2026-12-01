@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 export function ListToolbar({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">{children}</div>
@@ -13,12 +14,14 @@ interface SearchInputProps {
   onChange: (value: string) => void
   placeholder: string
   label: string
+  /** Width classes; the default suits a toolbar's main search. */
+  className?: string
 }
 
 const SEARCH_DELAY_MS = 300
 
 /** Searches as you type, after a short pause, so each keystroke is not a request. */
-export function SearchInput({ value, onChange, placeholder, label }: SearchInputProps) {
+export function SearchInput({ value, onChange, placeholder, label, className = 'w-full sm:w-72' }: SearchInputProps) {
   const [draft, setDraft] = useState(value)
 
   useEffect(() => {
@@ -34,7 +37,7 @@ export function SearchInput({ value, onChange, placeholder, label }: SearchInput
   }, [draft, value, onChange])
 
   return (
-    <div className="relative w-full sm:w-72">
+    <div className={cn('relative', className)}>
       <Search
         className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
@@ -96,7 +99,7 @@ interface FilterTextProps {
 export function FilterText({ label, value, onChange, placeholder }: FilterTextProps) {
   return (
     <div className="w-full sm:w-40">
-      <SearchInput value={value} onChange={onChange} label={label} placeholder={placeholder ?? label} />
+      <SearchInput value={value} onChange={onChange} label={label} placeholder={placeholder ?? label} className="w-full" />
     </div>
   )
 }

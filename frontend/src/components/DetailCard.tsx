@@ -13,7 +13,7 @@ interface DetailCardProps {
 /** A titled white card used on detail pages. */
 export function DetailCard({ title, icon, actions, children, className }: DetailCardProps) {
   return (
-    <section className={cn('rounded-xl border bg-card shadow-xs', className)}>
+    <section className={cn('min-w-0 rounded-xl border bg-card shadow-xs', className)}>
       <div className="flex items-center gap-3 border-b px-5 py-3.5">
         {icon ? (
           <span className="grid size-8 place-items-center rounded-md bg-accent text-accent-foreground [&_svg]:size-4">

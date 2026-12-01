@@ -86,7 +86,9 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-x-auto">
+    // relative: absolutely positioned cells (the sr-only "Actions" header) stay
+    // inside the scroll box instead of widening the whole page.
+    <div className="relative overflow-x-auto">
       <table className="w-full border-collapse text-sm" aria-label={label} aria-busy={isLoading}>
         <thead>
           <tr className="border-b bg-secondary">

@@ -1,5 +1,5 @@
 import { CircleCheck, Clock, Eye, Plus, Receipt } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { useFarmer } from '@/api/farmers'
@@ -10,11 +10,11 @@ import { FilterChips, FilterSelect, ListToolbar, SearchInput, type Chip } from '
 import { PageHeader } from '@/components/PageHeader'
 import { Pagination } from '@/components/Pagination'
 import { RowActions } from '@/components/RowActions'
+import { StatCard } from '@/components/StatCard'
 import { EmptyState } from '@/components/States'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import { formatCount, formatDate, formatKg, formatNaira } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
 import { useListParams } from '@/lib/useListParams'
@@ -27,36 +27,7 @@ const STATUS_OPTIONS = [
   { value: 'PAID', label: 'Paid' },
 ]
 
-interface TotalTileProps {
-  label: string
-  icon: ReactNode
-  amount?: string
-  count?: number
-  failed: boolean
-}
-
-function TotalTile({ label, icon, amount, count, failed }: TotalTileProps) {
-  return (
-    <div className="flex items-center gap-4 rounded-xl border bg-card px-5 py-4 shadow-xs">
-      <span className="grid size-10 place-items-center rounded-full bg-secondary [&_svg]:size-5">{icon}</span>
-      <div className="min-w-0">
-        <div className="text-xs text-muted-foreground">{label}</div>
-        {failed ? (
-          <div className="text-sm text-muted-foreground">Could not load the total.</div>
-        ) : amount === undefined || count === undefined ? (
-          <Skeleton className="mt-1 h-6 w-32" />
-        ) : (
-          <>
-            <div className="text-xl font-semibold tabular-nums">{formatNaira(amount)}</div>
-            <div className="text-xs text-muted-foreground">
-              {formatCount(count)} {count === 1 ? 'payment' : 'payments'}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  )
-}
+const plural = (count: number) => `${formatCount(count)} ${count === 1 ? 'payment' : 'payments'}`
 
 export default function PaymentListPage() {
   const list = useListParams(FILTERS)
@@ -196,19 +167,18 @@ export default function PaymentListPage() {
         }
       />
       <div className="grid gap-4 sm:grid-cols-2" aria-live="polite">
-        <TotalTile
+        <StatCard
           label="Outstanding (pending)"
-          amount={totals.data?.pending_amount}
-          count={totals.data?.pending_count}
-          failed={totals.isError}
-          icon={<Clock className="text-warning-ink" aria-hidden="true" />}
+          icon={<Clock />}
+          tone="warning"
+          value={totals.isError ? '-' : totals.data && formatNaira(totals.data.pending_amount)}
+          context={totals.isError ? 'Could not load the total.' : totals.data && plural(totals.data.pending_count)}
         />
-        <TotalTile
+        <StatCard
           label="Completed (paid)"
-          amount={totals.data?.paid_amount}
-          count={totals.data?.paid_count}
-          failed={totals.isError}
-          icon={<CircleCheck className="text-success-ink" aria-hidden="true" />}
+          icon={<CircleCheck />}
+          value={totals.isError ? '-' : totals.data && formatNaira(totals.data.paid_amount)}
+          context={totals.isError ? 'Could not load the total.' : totals.data && plural(totals.data.paid_count)}
         />
       </div>
       <section className="rounded-xl border bg-card shadow-xs">

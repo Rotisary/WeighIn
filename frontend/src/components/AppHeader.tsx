@@ -1,5 +1,4 @@
 import { ChevronDown, ChevronRight, LogOut, Menu, Settings } from 'lucide-react'
-import { Fragment } from 'react'
 import { Link, useMatches } from 'react-router'
 
 import { ROLE_LABELS } from '@/auth/roles'
@@ -13,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 
 import { UserAvatar } from './UserAvatar'
 
@@ -50,17 +50,20 @@ export function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
 
       <nav aria-label="Breadcrumb" className="min-w-0">
         <ol className="flex items-center gap-2 text-sm text-muted-foreground">
-          {crumbs.map((crumb, index) => (
-            <Fragment key={`${crumb}-${index}`}>
-              {index > 0 ? <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" /> : null}
+          {crumbs.map((crumb, index) => {
+            const isCurrent = index === crumbs.length - 1
+            // Small screens show only the current page; the sections return from sm up.
+            return (
               <li
-                className={index === crumbs.length - 1 ? 'truncate font-medium text-foreground' : 'truncate'}
-                aria-current={index === crumbs.length - 1 ? 'page' : undefined}
+                key={`${crumb}-${index}`}
+                className={cn('min-w-0 items-center gap-2', isCurrent ? 'flex' : 'hidden sm:flex')}
+                aria-current={isCurrent ? 'page' : undefined}
               >
-                {crumb}
+                {index > 0 ? <ChevronRight className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" /> : null}
+                <span className={cn('truncate', isCurrent && 'font-medium text-foreground')}>{crumb}</span>
               </li>
-            </Fragment>
-          ))}
+            )
+          })}
         </ol>
       </nav>
 
