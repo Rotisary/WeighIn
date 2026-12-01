@@ -15,7 +15,7 @@ def test_dashboard_returns_every_section(admin_client, sample_deliveries):
     response = admin_client.get(DASHBOARD_URL)
 
     assert response.status_code == 200
-    assert set(response.data) == {"period", "totals", "by_crop", "by_status", "top_farmers", "inventory"}
+    assert set(response.data) == {"period", "totals", "by_crop", "by_date", "by_status", "top_farmers", "inventory"}
     assert response.data["period"] == {"date_from": None, "date_to": None}
     totals = response.data["totals"]
     assert totals["total_deliveries"] == 6
@@ -23,6 +23,8 @@ def test_dashboard_returns_every_section(admin_client, sample_deliveries):
     assert totals["outstanding_payment_amount"] == "200000.00"
     assert totals["completed_payment_amount"] == "900000.00"
     assert response.data["by_crop"][0]["quantity_received"] == "5800.00"
+    assert response.data["by_date"][0] == {"delivery_date": "2026-01-05", "delivery_count": 1, "quantity_received": "0.00"}
+    assert len(response.data["by_date"]) == 6
     assert len(response.data["by_status"]) == 7
     assert response.data["top_farmers"][0]["total_quantity"] == "6000.00"
     assert response.data["inventory"][0]["total_quantity"] == "4500.00"
@@ -33,6 +35,7 @@ def test_dashboard_applies_the_date_range(admin_client, sample_deliveries):
 
     assert response.data["period"] == {"date_from": "2026-02-01", "date_to": "2026-02-28"}
     assert response.data["totals"]["total_deliveries"] == 2
+    assert [row["delivery_date"] for row in response.data["by_date"]] == ["2026-02-01", "2026-02-15"]
 
 
 def test_inverted_date_range_is_rejected(admin_client):

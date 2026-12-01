@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    DashboardActivityView,
     DashboardOverviewView,
     DeliveryReportExportView,
     DeliveryReportView,
@@ -10,6 +11,7 @@ from .views import (
 
 urlpatterns = [
     path("dashboard/overview/", DashboardOverviewView.as_view(), name="dashboard-overview"),
+    path("dashboard/activity/", DashboardActivityView.as_view(), name="dashboard-activity"),
     path("reports/deliveries/", DeliveryReportView.as_view(), name="report-deliveries"),
     path(
         "reports/deliveries/export/",

@@ -266,9 +266,15 @@ between `?date_from=YYYY-MM-DD` and `?date_to=YYYY-MM-DD`:
   quantities received (net weight), accepted and stored; pending and completed
   payments with their amounts
 - `by_crop`: deliveries and quantities per crop
+- `by_date`: deliveries and net weight received per delivery date (only dates
+  with deliveries), oldest first, for the deliveries-over-time chart
 - `by_status`: the number of deliveries in each status
 - `top_farmers`: the 10 farmers with the highest delivered net weight
 - `inventory`: current stock per crop across all warehouses (not date-limited)
+
+`GET /api/v1/dashboard/activity/` is the recent-activity feed: delivery status
+changes, newest first and paginated, each with the delivery reference, the
+previous and new status, who made the change and when.
 
 ## Reports (administrators only)
 

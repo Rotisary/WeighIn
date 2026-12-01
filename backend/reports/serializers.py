@@ -1,6 +1,8 @@
 from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 
+from accounts.serializers import UserSummarySerializer
+from deliveries.models import DeliveryStatusHistory
 from payments.serializers import FarmerPaymentSerializer, PaymentTotalsSerializer
 
 AMOUNT = {"max_digits": 18, "decimal_places": 2}
@@ -56,6 +58,12 @@ class CropStatsSerializer(serializers.Serializer):
     quantity_accepted = serializers.DecimalField(**AMOUNT)
 
 
+class DateStatsSerializer(serializers.Serializer):
+    delivery_date = serializers.DateField()
+    delivery_count = serializers.IntegerField()
+    quantity_received = serializers.DecimalField(**AMOUNT)
+
+
 class StatusCountSerializer(serializers.Serializer):
     status = serializers.CharField()
     count = serializers.IntegerField()
@@ -76,9 +84,22 @@ class DashboardSerializer(serializers.Serializer):
     period = PeriodSerializer()
     totals = OverviewTotalsSerializer()
     by_crop = CropStatsSerializer(many=True)
+    by_date = DateStatsSerializer(many=True)
     by_status = StatusCountSerializer(many=True)
     top_farmers = TopFarmerSerializer(many=True)
     inventory = CropInventorySerializer(many=True)
+
+
+class ActivitySerializer(serializers.ModelSerializer):
+    """One delivery status change in the dashboard's recent-activity feed."""
+
+    delivery_reference = serializers.CharField(source="delivery.delivery_reference", read_only=True)
+    changed_by = UserSummarySerializer(read_only=True)
+
+    class Meta:
+        model = DeliveryStatusHistory
+        fields = ["delivery_reference", "from_status", "to_status", "changed_by", "changed_at"]
+        read_only_fields = fields
 
 
 class ReportFarmerSerializer(serializers.Serializer):

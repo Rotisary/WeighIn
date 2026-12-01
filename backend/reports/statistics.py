@@ -74,6 +74,23 @@ def stats_by_crop(deliveries) -> list[dict]:
     ]
 
 
+def deliveries_by_date(deliveries) -> list[dict]:
+    """Delivery count and net weight per delivery date, for the deliveries-over-time chart."""
+    rows = (
+        deliveries.values("delivery_date")
+        .annotate(delivery_count=Count("id"), quantity_received=Sum("weighing__net_weight"))
+        .order_by("delivery_date")
+    )
+    return [
+        {
+            "delivery_date": row["delivery_date"],
+            "delivery_count": row["delivery_count"],
+            "quantity_received": row["quantity_received"] or ZERO,
+        }
+        for row in rows
+    ]
+
+
 def stats_by_status(deliveries) -> list[dict]:
     counts = dict(
         deliveries.values("status").annotate(count=Count("id")).values_list("status", "count")

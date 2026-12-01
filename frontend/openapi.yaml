@@ -297,6 +297,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crop'
           description: ''
+  /api/v1/dashboard/activity/:
+    get:
+      operationId: dashboard_activity_list
+      summary: 'Recent activity: the latest delivery status changes, newest first'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - dashboard
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedActivityList'
+          description: ''
   /api/v1/dashboard/overview/:
     get:
       operationId: dashboard_overview_retrieve
@@ -1883,6 +1912,37 @@ paths:
           description: ''
 components:
   schemas:
+    Activity:
+      type: object
+      description: One delivery status change in the dashboard's recent-activity feed.
+      properties:
+        delivery_reference:
+          type: string
+          readOnly: true
+        from_status:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        to_status:
+          allOf:
+          - $ref: '#/components/schemas/DeliveryStatusEnum'
+          readOnly: true
+        changed_by:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          readOnly: true
+        changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - changed_at
+      - changed_by
+      - delivery_reference
+      - from_status
+      - to_status
     AssessmentResultEnum:
       enum:
       - PASSED
@@ -2025,6 +2085,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CropStats'
+        by_date:
+          type: array
+          items:
+            $ref: '#/components/schemas/DateStats'
         by_status:
           type: array
           items:
@@ -2039,11 +2103,28 @@ components:
             $ref: '#/components/schemas/CropInventory'
       required:
       - by_crop
+      - by_date
       - by_status
       - inventory
       - period
       - top_farmers
       - totals
+    DateStats:
+      type: object
+      properties:
+        delivery_date:
+          type: string
+          format: date
+        delivery_count:
+          type: integer
+        quantity_received:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,16}(?:\.\d{0,2})?$
+      required:
+      - delivery_count
+      - delivery_date
+      - quantity_received
     Delivery:
       type: object
       properties:
@@ -2599,6 +2680,29 @@ components:
       - stored_deliveries
       - total_deliveries
       - total_farmers
+    PaginatedActivityList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity'
     PaginatedCropList:
       type: object
       required:

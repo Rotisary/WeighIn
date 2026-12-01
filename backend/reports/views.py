@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdmin
-from deliveries.models import Delivery
+from deliveries.models import Delivery, DeliveryStatusHistory
 from payments.filters import FarmerPaymentFilter
 from payments.models import FarmerPayment
 from payments.serializers import FarmerPaymentSerializer, PaymentTotalsSerializer
@@ -19,6 +19,7 @@ from warehouse.serializers import InventoryLineSerializer, InventoryQuerySeriali
 from . import statistics
 from .filters import DeliveryReportFilter
 from .serializers import (
+    ActivitySerializer,
     DashboardSerializer,
     DeliveryReportRowSerializer,
     PaymentReportSerializer,
@@ -45,11 +46,24 @@ class DashboardOverviewView(APIView):
             "period": {"date_from": date_from, "date_to": date_to},
             "totals": statistics.overview_totals(deliveries),
             "by_crop": statistics.stats_by_crop(deliveries),
+            "by_date": statistics.deliveries_by_date(deliveries),
             "by_status": statistics.stats_by_status(deliveries),
             "top_farmers": statistics.top_farmers(deliveries),
             "inventory": statistics.inventory_by_crop(),
         }
         return Response(DashboardSerializer(data).data)
+
+
+@extend_schema(summary="Recent activity: the latest delivery status changes, newest first")
+class DashboardActivityView(generics.ListAPIView):
+    permission_classes = [IsAdmin]
+    serializer_class = ActivitySerializer
+    filter_backends = []
+
+    def get_queryset(self):
+        return DeliveryStatusHistory.objects.select_related("delivery", "changed_by").order_by(
+            "-changed_at", "-id"
+        )
 
 
 DELIVERY_REPORT_COLUMNS = [

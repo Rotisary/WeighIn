@@ -3,6 +3,7 @@ from decimal import Decimal
 import pytest
 
 from reports.statistics import (
+    deliveries_by_date,
     deliveries_in_period,
     inventory_by_crop,
     overview_totals,
@@ -94,3 +95,27 @@ def test_empty_database_gives_zeros(db):
     assert top_farmers(deliveries) == []
     assert inventory_by_crop() == []
     assert all(row["count"] == 0 for row in stats_by_status(deliveries))
+
+
+def test_deliveries_by_date(sample_deliveries):
+    rows = deliveries_by_date(deliveries_in_period())
+
+    assert [(str(r["delivery_date"]), r["delivery_count"], r["quantity_received"]) for r in rows] == [
+        ("2026-01-05", 1, Decimal("0")),
+        ("2026-01-10", 1, Decimal("1000.00")),
+        ("2026-02-01", 1, Decimal("2000.00")),
+        ("2026-02-15", 1, Decimal("4500.00")),
+        ("2026-03-01", 1, Decimal("500.00")),
+        ("2026-03-10", 1, Decimal("300.00")),
+    ]
+
+
+def test_deliveries_by_date_groups_a_day_and_follows_the_period(sample_deliveries, make_weighed_delivery):
+    make_weighed_delivery(gross="1250.50", tare="250", delivery_date="2026-02-15")
+
+    rows = deliveries_by_date(deliveries_in_period(date_from="2026-02-01", date_to="2026-02-28"))
+
+    assert [(str(r["delivery_date"]), r["delivery_count"], r["quantity_received"]) for r in rows] == [
+        ("2026-02-01", 1, Decimal("2000.00")),
+        ("2026-02-15", 2, Decimal("5500.50")),
+    ]

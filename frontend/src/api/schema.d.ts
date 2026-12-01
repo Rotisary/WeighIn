@@ -147,6 +147,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/activity/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent activity: the latest delivery status changes, newest first */
+        get: operations["dashboard_activity_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/overview/": {
         parameters: {
             query?: never;
@@ -797,6 +814,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description One delivery status change in the dashboard's recent-activity feed. */
+        Activity: {
+            readonly delivery_reference: string;
+            readonly from_status: (components["schemas"]["DeliveryStatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            readonly to_status: components["schemas"]["DeliveryStatusEnum"];
+            readonly changed_by: components["schemas"]["UserSummary"];
+            /** Format: date-time */
+            readonly changed_at: string;
+        };
         /**
          * @description * `PASSED` - Passed
          *     * `FAILED` - Failed
@@ -852,9 +878,17 @@ export interface components {
             period: components["schemas"]["Period"];
             totals: components["schemas"]["OverviewTotals"];
             by_crop: components["schemas"]["CropStats"][];
+            by_date: components["schemas"]["DateStats"][];
             by_status: components["schemas"]["StatusCount"][];
             top_farmers: components["schemas"]["TopFarmer"][];
             inventory: components["schemas"]["CropInventory"][];
+        };
+        DateStats: {
+            /** Format: date */
+            delivery_date: string;
+            delivery_count: number;
+            /** Format: decimal */
+            quantity_received: string;
         };
         Delivery: {
             readonly id: number;
@@ -1062,6 +1096,21 @@ export interface components {
             completed_payments: number;
             /** Format: decimal */
             completed_payment_amount: string;
+        };
+        PaginatedActivityList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Activity"][];
         };
         PaginatedCropList: {
             /** @example 123 */
@@ -1660,6 +1709,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Crop"];
+                };
+            };
+        };
+    };
+    dashboard_activity_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedActivityList"];
                 };
             };
         };
