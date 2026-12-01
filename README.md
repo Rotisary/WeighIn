@@ -312,7 +312,10 @@ only talks to one origin and no CORS setup is needed in development.
 Sign in at http://localhost:5173/login with a staff account, for example one of
 the [sample accounts](#sample-accounts) created by `python manage.py seed_demo`.
 The sidebar shows only the pages your role can use, and Settings lets you change
-your password. Under Procurement, administrators register, edit and deactivate
+your password. Every role lands on its Dashboard: administrators see the totals,
+charts (deliveries over time, status distribution, quantity by crop) for a
+chosen period, recent deliveries and recent activity; receiving officers and
+quality inspectors see counts and recent rows from their own work queues. Under Procurement, administrators register, edit and deactivate
 farmers and crop types (a farmer's page also shows their totals and delivery and
 payment history); receiving officers can look up active farmers and crops.
 Deliveries lists what each role may see; receiving officers register deliveries

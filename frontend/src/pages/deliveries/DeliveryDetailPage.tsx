@@ -21,11 +21,11 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { deliveryStages } from '@/lib/deliveryStages'
-import { formatDate, formatKg, formatNaira } from '@/lib/format'
+import { formatDate, formatDateTime, formatKg, formatNaira } from '@/lib/format'
 import { statusLabel } from '@/lib/status'
 
 import { DeliveryActionButtons } from '../workflow/DeliveryActionButtons'
-import { formatDateTime, LockNote, Measures, PartBody, ProcessingTimeline } from './DeliveryParts'
+import { LockNote, Measures, PartBody, ProcessingTimeline } from './DeliveryParts'
 
 function DeliveryInformation({ delivery, linkFarmer }: { delivery: Delivery; linkFarmer: boolean }) {
   const farmer = linkFarmer ? (

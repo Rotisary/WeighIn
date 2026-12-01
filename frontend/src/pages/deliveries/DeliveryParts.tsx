@@ -5,14 +5,8 @@ import type { ReactNode } from 'react'
 import { ErrorState } from '@/components/States'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Stage } from '@/lib/deliveryStages'
-import { formatDate } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-
-const time = new Intl.DateTimeFormat('en-NG', { hour: '2-digit', minute: '2-digit', hour12: false })
-
-export function formatDateTime(value: string): string {
-  return `${formatDate(value)}, ${time.format(new Date(value))}`
-}
 
 /** The four processing stages as a horizontal stepper (stacks on small screens). */
 export function ProcessingTimeline({ stages }: { stages: Stage[] }) {

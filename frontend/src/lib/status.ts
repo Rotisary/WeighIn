@@ -36,3 +36,12 @@ export const TONE_CLASSES: Record<Tone, string> = {
   danger: 'bg-danger-soft text-danger-ink',
   muted: 'bg-secondary text-muted-foreground',
 }
+
+/** The same tones as chart fills (CSS variables for Recharts). */
+export const TONE_FILLS: Record<Tone, string> = {
+  neutral: 'var(--neutral-ink)',
+  warning: 'var(--warning)',
+  success: 'var(--success)',
+  danger: 'var(--destructive)',
+  muted: 'var(--faint)',
+}

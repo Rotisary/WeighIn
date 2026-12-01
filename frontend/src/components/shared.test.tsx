@@ -7,6 +7,7 @@ import { statusLabel, statusTone } from '@/lib/status'
 
 import { DataTable } from './DataTable'
 import { Pagination, pageSummary } from './Pagination'
+import { StatCard } from './StatCard'
 import { StatusBadge } from './StatusBadge'
 
 describe('status tones', () => {
@@ -97,5 +98,18 @@ describe('DataTable', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(onRetry).toHaveBeenCalled()
+  })
+})
+
+describe('StatCard', () => {
+  it('shows a skeleton until the value arrives, then the value and its context', () => {
+    const { rerender } = render(<StatCard label="Deliveries" icon={null} value={undefined} context="3 farmers registered" />)
+    const card = screen.getByRole('region', { name: 'Deliveries' })
+    expect(card).not.toHaveTextContent('3 farmers registered')
+    expect(card.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2)
+
+    rerender(<StatCard label="Deliveries" icon={null} value="186" context="3 farmers registered" />)
+    expect(card).toHaveTextContent('186')
+    expect(card).toHaveTextContent('3 farmers registered')
   })
 })

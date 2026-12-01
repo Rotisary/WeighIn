@@ -13,6 +13,13 @@ export function formatDate(value: string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? '-' : dateFormat.format(date)
 }
 
+const time = new Intl.DateTimeFormat('en-NG', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** "2026-11-29T16:03:00Z" becomes "29 Nov 2026, 17:03" (local time). */
+export function formatDateTime(value: string): string {
+  return `${formatDate(value)}, ${time.format(new Date(value))}`
+}
+
 const twoDecimals = new Intl.NumberFormat('en-NG', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
