@@ -18,6 +18,7 @@ import { DetailError, DetailSkeleton } from '@/components/PageStates'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState, ErrorState } from '@/components/States'
 import { StatusBadge } from '@/components/StatusBadge'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { deliveryStages } from '@/lib/deliveryStages'
 import { formatDate, formatKg, formatNaira } from '@/lib/format'
@@ -148,13 +149,32 @@ function WarehouseSection({ reference }: { reference: string }) {
   )
 }
 
-function PaymentSection({ reference }: { reference: string }) {
+function PaymentSection({ delivery }: { delivery: Delivery }) {
+  const reference = delivery.delivery_reference
   const payment = useDeliveryPayment(reference, true)
+  const payable = delivery.status === 'ACCEPTED' || delivery.status === 'STORED'
   return (
     <DetailCard title="Payment" icon={<Receipt />}>
       <PartBody
         query={payment}
-        empty={<EmptyState icon={<Receipt aria-hidden="true" />} title="No payment record" description="Administrators create payment records for accepted or stored deliveries." />}
+        empty={
+          <EmptyState
+            icon={<Receipt aria-hidden="true" />}
+            title="No payment record"
+            description={
+              payable
+                ? 'Record what the farmer is owed for this delivery.'
+                : 'Payment records are created for accepted or stored deliveries.'
+            }
+            action={
+              payable ? (
+                <Button asChild size="sm">
+                  <Link to={`/payments/new?delivery=${encodeURIComponent(reference)}`}>Create payment</Link>
+                </Button>
+              ) : null
+            }
+          />
+        }
       >
         {(record) => (
           <DetailList
@@ -225,7 +245,7 @@ export default function DeliveryDetailPage() {
         </div>
         <div className="grid gap-4">
           <WarehouseSection reference={data.delivery_reference} />
-          {isAdmin ? <PaymentSection reference={data.delivery_reference} /> : null}
+          {isAdmin ? <PaymentSection delivery={data} /> : null}
           <DetailCard title="Status history" icon={<History />}>
             {timeline.data && timeline.data.length > 0 ? (
               <ol className="px-5 py-3">

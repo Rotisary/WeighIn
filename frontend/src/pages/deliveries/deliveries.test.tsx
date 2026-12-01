@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -121,6 +121,10 @@ describe('NewDeliveryPage', () => {
     renderRoutes(routes, { path: '/deliveries/new', user: officer })
 
     await userEvent.type(screen.getByRole('combobox', { name: /Farmer/ }), 'okafor')
+    // Pick from the debounced search's results; the first (unfiltered) list is replaced when it runs.
+    await waitFor(() =>
+      expect(calls.some((call) => call.path === '/api/v1/farmers/' && call.query.get('search') === 'okafor')).toBe(true),
+    )
     await userEvent.click(await screen.findByRole('option', { name: /John Okafor/ }))
     expect(screen.getByRole('button', { name: 'Clear farmer John Okafor' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('combobox', { name: /Crop/ }))

@@ -33,6 +33,7 @@ describe('navigationFor', () => {
       'Procurement: Farmers, Crop Types, Deliveries',
       'Quality Control: Weighing, Quality Assessments',
       'Warehouse: Warehouses, Inventory',
+      'Finance: Farmer Payments',
       'System: Settings',
     ])
     expect(labels(navigationFor('RECEIVING_OFFICER'))).toEqual([
@@ -52,6 +53,7 @@ describe('navigationFor', () => {
       'Procurement',
       'Quality Control',
       'Warehouse',
+      'Finance',
       'System',
     ])
   })

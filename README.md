@@ -319,7 +319,11 @@ officers return rejected deliveries from the delivery page. Administrators and
 receiving officers store accepted deliveries with "Record warehouse intake" (the
 quantity cannot exceed the net weight). Under Warehouse, administrators manage
 warehouses (each shows its inventory by crop and intake history) and see
-Inventory, the stored quantity per crop and warehouse. Signing in keeps you signed in across reloads until you log out or
+Inventory, the stored quantity per crop and warehouse. Under Finance,
+administrators see Farmer Payments with outstanding and completed totals, create
+a payment record for an accepted or stored delivery (the server calculates the
+total from the price per kg) and mark it paid after a confirmation; WeighIn
+records payments and never moves money. Signing in keeps you signed in across reloads until you log out or
 the refresh token expires (`JWT_REFRESH_DAYS`).
 
 ```bash

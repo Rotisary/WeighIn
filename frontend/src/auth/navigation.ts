@@ -2,6 +2,7 @@ import {
   Boxes,
   ClipboardCheck,
   LayoutDashboard,
+  Receipt,
   Scale,
   Settings,
   Sprout,
@@ -65,6 +66,10 @@ export const NAVIGATION: NavSection[] = [
       { label: 'Warehouses', path: '/warehouses', icon: Warehouse, roles: ['ADMIN'] },
       { label: 'Inventory', path: '/inventory', icon: Boxes, roles: ['ADMIN'] },
     ],
+  },
+  {
+    label: 'Finance',
+    items: [{ label: 'Farmer Payments', path: '/payments', icon: Receipt, roles: ['ADMIN'] }],
   },
   {
     label: 'System',
