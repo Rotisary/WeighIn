@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import DeliveryDetailPage from '@/pages/deliveries/DeliveryDetailPage'
-import { makeDelivery } from '@/test/fixtures'
+import { makeDelivery, makeIntake, makeWarehouse } from '@/test/fixtures'
 import { mockApi, page } from '@/test/mockApi'
 import { makeUser, renderRoutes } from '@/test/render'
 
 import AssessmentPage from './AssessmentPage'
+import IntakePage from './IntakePage'
 import { InspectionQueuePage, WeighingQueuePage } from './QueuePages'
 import WeighingPage from './WeighingPage'
 
@@ -17,6 +18,8 @@ const routes = [
   { path: '/deliveries/:reference', element: <DeliveryDetailPage /> },
   { path: '/deliveries/:reference/weighing', element: <WeighingPage /> },
   { path: '/deliveries/:reference/assess', element: <AssessmentPage /> },
+  { path: '/deliveries/:reference/intake', element: <IntakePage /> },
+  { path: '/deliveries', element: <p>Deliveries list</p> },
 ]
 
 const officer = makeUser('RECEIVING_OFFICER', { id: 2 })
@@ -27,6 +30,7 @@ const base = `/api/v1/deliveries/${REF}/`
 
 const registered = makeDelivery({ status: 'REGISTERED', net_weight: null, received_by: { id: 2, full_name: 'Samuel Ojo' } })
 const awaiting = makeDelivery({ status: 'AWAITING_INSPECTION', received_by: { id: 2, full_name: 'Samuel Ojo' } })
+const accepted = makeDelivery({ status: 'ACCEPTED', received_by: { id: 2, full_name: 'Samuel Ojo' } })
 const rejected = makeDelivery({ status: 'REJECTED', received_by: { id: 2, full_name: 'Samuel Ojo' } })
 const notFound = { status: 404, body: { error: { code: 'not_found', message: 'Not yet.', details: {} } } }
 
@@ -181,4 +185,99 @@ describe('Return', () => {
     await screen.findByRole('heading', { name: new RegExp(REF) })
     expect(screen.queryByRole('button', { name: 'Return to farmer' })).not.toBeInTheDocument()
   })
+})
+
+describe('Warehouse intake', () => {
+  function intakeHandlers() {
+    return {
+      ...detailHandlers(accepted),
+      'GET /api/v1/warehouses/': { body: page([makeWarehouse()]) },
+      [`POST ${base}warehouse-intake/`]: { status: 201, body: makeIntake() },
+    }
+  }
+
+  async function chooseWarehouse() {
+    await userEvent.click(await screen.findByRole('combobox', { name: /Warehouse/ }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Zaria Central Store (Zaria)' }))
+  }
+
+  it('offers intake on an accepted delivery', async () => {
+    mockApi(detailHandlers(accepted))
+    renderRoutes(routes, { path: `/deliveries/${REF}`, user: officer })
+
+    const link = await screen.findByRole('link', { name: 'Record warehouse intake' })
+    expect(link).toHaveAttribute('href', `/deliveries/${REF}/intake`)
+  })
+
+  it('refuses a quantity above the net weight', async () => {
+    const calls = mockApi(intakeHandlers())
+    renderRoutes(routes, { path: `/deliveries/${REF}/intake`, user: admin })
+
+    await chooseWarehouse()
+    const quantity = screen.getByLabelText(/Quantity stored/)
+    expect(quantity).toHaveValue('4500.00')
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '4500.01')
+    await userEvent.click(screen.getByRole('button', { name: 'Store produce' }))
+
+    expect(await screen.findByText('Quantity cannot be more than the net weight (4,500.00 kg).')).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+  }, 15000)
+
+  it('stores the produce and opens the delivery', async () => {
+    const calls = mockApi(intakeHandlers())
+    renderRoutes(routes, { path: `/deliveries/${REF}/intake`, user: admin })
+
+    await chooseWarehouse()
+    const quantity = screen.getByLabelText(/Quantity stored/)
+    await userEvent.clear(quantity)
+    await userEvent.type(quantity, '4400.5')
+    const date = screen.getByLabelText(/Storage date/)
+    await userEvent.clear(date)
+    await userEvent.type(date, '2026-11-30')
+    await userEvent.type(screen.getByLabelText(/Remarks/), 'Bay 3')
+    await userEvent.click(screen.getByRole('button', { name: 'Store produce' }))
+
+    expect(await screen.findByText(`${REF} stored in Zaria Central Store.`)).toBeInTheDocument()
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+      warehouse: 1,
+      quantity_stored: '4400.5',
+      unit: 'KG',
+      storage_date: '2026-11-30',
+      remarks: 'Bay 3',
+    })
+    expect(await screen.findByRole('heading', { name: new RegExp(REF) })).toBeInTheDocument()
+  }, 15000)
+
+  it("sends an officer who stored another officer's delivery to the deliveries list", async () => {
+    mockApi(intakeHandlers())
+    renderRoutes(routes, { path: `/deliveries/${REF}/intake`, user: makeUser('RECEIVING_OFFICER', { id: 9 }) })
+
+    await chooseWarehouse()
+    await userEvent.click(screen.getByRole('button', { name: 'Store produce' }))
+
+    expect(await screen.findByText('Deliveries list')).toBeInTheDocument()
+  }, 15000)
+
+  it('shows the warehouse error from the API under its field', async () => {
+    mockApi({
+      ...intakeHandlers(),
+      [`POST ${base}warehouse-intake/`]: {
+        status: 400,
+        body: {
+          error: {
+            code: 'validation_error',
+            message: 'Invalid input.',
+            details: { warehouse: ['This warehouse is inactive.'] },
+          },
+        },
+      },
+    })
+    renderRoutes(routes, { path: `/deliveries/${REF}/intake`, user: officer })
+
+    await chooseWarehouse()
+    await userEvent.click(screen.getByRole('button', { name: 'Store produce' }))
+
+    expect(await screen.findByText('This warehouse is inactive.')).toBeInTheDocument()
+  }, 15000)
 })

@@ -315,7 +315,11 @@ delivery, weighing, quality assessment, warehouse and (for administrators)
 payment details. Under Quality Control, receiving officers weigh their
 registered deliveries (with a live net-weight preview) and quality inspectors
 assess weighed deliveries after a confirmation; administrators and receiving
-officers return rejected deliveries from the delivery page. Signing in keeps you signed in across reloads until you log out or
+officers return rejected deliveries from the delivery page. Administrators and
+receiving officers store accepted deliveries with "Record warehouse intake" (the
+quantity cannot exceed the net weight). Under Warehouse, administrators manage
+warehouses (each shows its inventory by crop and intake history) and see
+Inventory, the stored quantity per crop and warehouse. Signing in keeps you signed in across reloads until you log out or
 the refresh token expires (`JWT_REFRESH_DAYS`).
 
 ```bash

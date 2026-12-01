@@ -18,10 +18,15 @@ import NewDeliveryPage from '@/pages/deliveries/NewDeliveryPage'
 import FarmerDetailPage from '@/pages/farmers/FarmerDetailPage'
 import { EditFarmerPage, NewFarmerPage } from '@/pages/farmers/FarmerFormPage'
 import FarmerListPage from '@/pages/farmers/FarmerListPage'
+import InventoryPage from '@/pages/inventory/InventoryPage'
 import LoginPage from '@/pages/LoginPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import SettingsPage from '@/pages/SettingsPage'
+import WarehouseDetailPage from '@/pages/warehouses/WarehouseDetailPage'
+import { EditWarehousePage, NewWarehousePage } from '@/pages/warehouses/WarehouseFormPage'
+import WarehouseListPage from '@/pages/warehouses/WarehouseListPage'
 import AssessmentPage from '@/pages/workflow/AssessmentPage'
+import IntakePage from '@/pages/workflow/IntakePage'
 import { InspectionQueuePage, WeighingQueuePage } from '@/pages/workflow/QueuePages'
 import WeighingPage from '@/pages/workflow/WeighingPage'
 
@@ -66,7 +71,14 @@ const router = createBrowserRouter([
               },
               {
                 element: <RequireRole roles={['ADMIN', 'RECEIVING_OFFICER']} />,
-                children: [{ path: '/weighing', element: <WeighingQueuePage />, handle: crumb('Quality Control', 'Weighing') }],
+                children: [
+                  { path: '/weighing', element: <WeighingQueuePage />, handle: crumb('Quality Control', 'Weighing') },
+                  {
+                    path: '/deliveries/:reference/intake',
+                    element: <IntakePage />,
+                    handle: crumb('Procurement', 'Deliveries', 'Warehouse intake'),
+                  },
+                ],
               },
               {
                 element: <RequireRole roles={['ADMIN', 'QUALITY_INSPECTOR']} />,
@@ -104,6 +116,19 @@ const router = createBrowserRouter([
                   { path: '/farmers/:id/edit', element: <EditFarmerPage />, handle: crumb('Procurement', 'Farmers', 'Edit') },
                   { path: '/crops/new', element: <NewCropPage />, handle: crumb('Procurement', 'Crop Types', 'Add') },
                   { path: '/crops/:id/edit', element: <EditCropPage />, handle: crumb('Procurement', 'Crop Types', 'Edit') },
+                  { path: '/warehouses', element: <WarehouseListPage />, handle: crumb('Warehouse', 'Warehouses') },
+                  { path: '/warehouses/new', element: <NewWarehousePage />, handle: crumb('Warehouse', 'Warehouses', 'Add') },
+                  {
+                    path: '/warehouses/:id',
+                    element: <WarehouseDetailPage />,
+                    handle: crumb('Warehouse', 'Warehouses', 'Warehouse'),
+                  },
+                  {
+                    path: '/warehouses/:id/edit',
+                    element: <EditWarehousePage />,
+                    handle: crumb('Warehouse', 'Warehouses', 'Edit'),
+                  },
+                  { path: '/inventory', element: <InventoryPage />, handle: crumb('Warehouse', 'Inventory') },
                 ],
               },
               { path: '/settings', element: <SettingsPage />, handle: crumb('System', 'Settings') },

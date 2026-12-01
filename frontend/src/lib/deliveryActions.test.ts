@@ -34,8 +34,14 @@ describe('deliveryActions', () => {
     expect(actionsFor('REJECTED', inspector)).toEqual([])
   })
 
-  it('offers nothing once a delivery is accepted, stored or returned', () => {
-    for (const status of ['ACCEPTED', 'STORED', 'RETURNED'] as const) {
+  it('lets admins and any receiving officer store accepted produce', () => {
+    expect(actionsFor('ACCEPTED', admin)).toEqual(['intake'])
+    expect(actionsFor('ACCEPTED', otherOfficer)).toEqual(['intake'])
+    expect(actionsFor('ACCEPTED', inspector)).toEqual([])
+  })
+
+  it('offers nothing once a delivery is stored or returned', () => {
+    for (const status of ['STORED', 'RETURNED'] as const) {
       expect(actionsFor(status, admin)).toEqual([])
       expect(actionsFor(status, inspector)).toEqual([])
     }

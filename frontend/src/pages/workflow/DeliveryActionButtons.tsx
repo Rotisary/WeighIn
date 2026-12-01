@@ -1,4 +1,4 @@
-import { ClipboardCheck, Scale, Undo2 } from 'lucide-react'
+import { ClipboardCheck, PackagePlus, Scale, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -31,6 +31,14 @@ export function DeliveryActionButtons({ delivery }: { delivery: Delivery }) {
           <Link to={`/deliveries/${reference}/assess`}>
             <ClipboardCheck aria-hidden="true" />
             Assess quality
+          </Link>
+        </Button>
+      ) : null}
+      {actions.includes('intake') ? (
+        <Button asChild>
+          <Link to={`/deliveries/${reference}/intake`}>
+            <PackagePlus aria-hidden="true" />
+            Record warehouse intake
           </Link>
         </Button>
       ) : null}

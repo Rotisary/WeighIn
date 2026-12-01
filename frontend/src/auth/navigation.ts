@@ -1,4 +1,5 @@
 import {
+  Boxes,
   ClipboardCheck,
   LayoutDashboard,
   Scale,
@@ -6,6 +7,7 @@ import {
   Sprout,
   Truck,
   Users,
+  Warehouse,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -55,6 +57,13 @@ export const NAVIGATION: NavSection[] = [
         icon: ClipboardCheck,
         roles: ['ADMIN', 'QUALITY_INSPECTOR'],
       },
+    ],
+  },
+  {
+    label: 'Warehouse',
+    items: [
+      { label: 'Warehouses', path: '/warehouses', icon: Warehouse, roles: ['ADMIN'] },
+      { label: 'Inventory', path: '/inventory', icon: Boxes, roles: ['ADMIN'] },
     ],
   },
   {

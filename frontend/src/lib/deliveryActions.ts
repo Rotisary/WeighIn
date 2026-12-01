@@ -1,7 +1,7 @@
 import type { User } from '@/api/auth'
 import type { Delivery } from '@/api/deliveries'
 
-export type DeliveryAction = 'weigh' | 'assess' | 'return'
+export type DeliveryAction = 'weigh' | 'assess' | 'intake' | 'return'
 
 /**
  * The workflow actions a user may start on a delivery, from its status and the
@@ -20,6 +20,9 @@ export function deliveryActions(delivery: Delivery, user: User | undefined): Del
   }
   if (delivery.status === 'AWAITING_INSPECTION' && user.role === 'QUALITY_INSPECTOR') {
     actions.push('assess')
+  }
+  if (delivery.status === 'ACCEPTED' && (user.role === 'ADMIN' || user.role === 'RECEIVING_OFFICER')) {
+    actions.push('intake')
   }
   if (delivery.status === 'REJECTED' && (user.role === 'ADMIN' || user.role === 'RECEIVING_OFFICER')) {
     actions.push('return')

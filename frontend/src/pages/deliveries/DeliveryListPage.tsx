@@ -1,4 +1,4 @@
-import { ClipboardCheck, Eye, Plus, Scale, Truck, Undo2 } from 'lucide-react'
+import { ClipboardCheck, Eye, PackagePlus, Plus, Scale, Truck, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -150,6 +150,9 @@ export default function DeliveryListPage() {
                 : []),
               ...(allowed.includes('assess')
                 ? [{ label: 'Assess quality', icon: ClipboardCheck, to: `/deliveries/${reference}/assess` }]
+                : []),
+              ...(allowed.includes('intake')
+                ? [{ label: 'Record warehouse intake', icon: PackagePlus, to: `/deliveries/${reference}/intake` }]
                 : []),
               ...(allowed.includes('return')
                 ? [{ label: 'Return to farmer', icon: Undo2, onSelect: () => setToReturn(delivery) }]

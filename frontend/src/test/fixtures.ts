@@ -1,5 +1,6 @@
 import type { Crop } from '@/api/crops'
 import type { Delivery, Farmer, FarmerPayment, FarmerTotals } from '@/api/farmers'
+import type { Warehouse, WarehouseIntake } from '@/api/warehouses'
 
 export function makeFarmer(overrides: Partial<Farmer> = {}): Farmer {
   return {
@@ -82,4 +83,34 @@ export function makeTotals(overrides: Partial<FarmerTotals> = {}): FarmerTotals 
     payments: { pending_count: 1, pending_amount: '2250000.00', paid_count: 0, paid_amount: '0.00' },
     ...overrides,
   }
+}
+
+export function makeWarehouse(overrides: Partial<Warehouse> = {}): Warehouse {
+  return {
+    id: 1,
+    name: 'Zaria Central Store',
+    location: 'Zaria',
+    description: '',
+    is_active: true,
+    created_at: '2026-11-01T08:00:00Z',
+    updated_at: '2026-11-01T08:00:00Z',
+    ...overrides,
+  }
+}
+
+export function makeIntake(overrides: Partial<WarehouseIntake> = {}): WarehouseIntake {
+  return {
+    delivery_reference: 'DEL-2026-00001',
+    delivery_status: 'STORED',
+    farmer: { id: 1, farmer_code: 'FARM-2026-00001', full_name: 'John Okafor', phone_number: '+2348031234567' },
+    crop: { id: 1, name: 'Maize', default_unit: 'KG' },
+    warehouse: { id: 1, name: 'Zaria Central Store' },
+    quantity_stored: '4500.00',
+    unit: 'KG',
+    stored_by: { id: 2, full_name: 'Samuel Ojo' },
+    storage_date: '2026-11-30',
+    remarks: '',
+    created_at: '2026-11-30T10:00:00Z',
+    ...overrides,
+  } as WarehouseIntake
 }

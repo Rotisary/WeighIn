@@ -13,14 +13,8 @@ import { FormError, SelectField, TextareaField, TextField } from '@/components/F
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { today } from '@/lib/format'
 import { applyApiErrors } from '@/lib/forms'
-
-function today(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
 
 const QUANTITY = /^\d+(\.\d{1,2})?$/
 

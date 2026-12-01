@@ -42,3 +42,11 @@ export function formatNaira(value: string | number | null | undefined): string {
 export function formatCount(value: number): string {
   return wholeNumber.format(value)
 }
+
+/** Today's local date as YYYY-MM-DD, the value a date input expects. */
+export function today(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
