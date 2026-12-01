@@ -34,7 +34,7 @@ describe('navigationFor', () => {
       'Quality Control: Weighing, Quality Assessments',
       'Warehouse: Warehouses, Inventory',
       'Finance: Farmer Payments',
-      'System: Settings',
+      'System: User Management, Settings',
     ])
     expect(labels(navigationFor('RECEIVING_OFFICER'))).toEqual([
       'Overview: Dashboard',

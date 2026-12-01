@@ -323,7 +323,10 @@ Inventory, the stored quantity per crop and warehouse. Under Finance,
 administrators see Farmer Payments with outstanding and completed totals, create
 a payment record for an accepted or stored delivery (the server calculates the
 total from the price per kg) and mark it paid after a confirmation; WeighIn
-records payments and never moves money. Signing in keeps you signed in across reloads until you log out or
+records payments and never moves money. Under System, administrators manage
+staff accounts in User Management: add a user with a role and initial password,
+edit names, email and role, and deactivate accounts (never their own; accounts
+are never deleted). Signing in keeps you signed in across reloads until you log out or
 the refresh token expires (`JWT_REFRESH_DAYS`).
 
 ```bash

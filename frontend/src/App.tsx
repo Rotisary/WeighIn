@@ -25,6 +25,8 @@ import NewPaymentPage from '@/pages/payments/NewPaymentPage'
 import PaymentDetailPage from '@/pages/payments/PaymentDetailPage'
 import PaymentListPage from '@/pages/payments/PaymentListPage'
 import SettingsPage from '@/pages/SettingsPage'
+import { EditUserPage, NewUserPage } from '@/pages/users/UserFormPage'
+import UserListPage from '@/pages/users/UserListPage'
 import WarehouseDetailPage from '@/pages/warehouses/WarehouseDetailPage'
 import { EditWarehousePage, NewWarehousePage } from '@/pages/warehouses/WarehouseFormPage'
 import WarehouseListPage from '@/pages/warehouses/WarehouseListPage'
@@ -133,6 +135,9 @@ const router = createBrowserRouter([
                   },
                   { path: '/inventory', element: <InventoryPage />, handle: crumb('Warehouse', 'Inventory') },
                   { path: '/payments', element: <PaymentListPage />, handle: crumb('Finance', 'Farmer Payments') },
+                  { path: '/users', element: <UserListPage />, handle: crumb('System', 'User Management') },
+                  { path: '/users/new', element: <NewUserPage />, handle: crumb('System', 'User Management', 'Add') },
+                  { path: '/users/:id/edit', element: <EditUserPage />, handle: crumb('System', 'User Management', 'Edit') },
                   { path: '/payments/new', element: <NewPaymentPage />, handle: crumb('Finance', 'Farmer Payments', 'Create') },
                   {
                     path: '/payments/:reference',

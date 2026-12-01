@@ -7,6 +7,7 @@ import {
   Settings,
   Sprout,
   Truck,
+  UserCog,
   Users,
   Warehouse,
   type LucideIcon,
@@ -73,7 +74,10 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     label: 'System',
-    items: [{ label: 'Settings', path: '/settings', icon: Settings, roles: ALL_ROLES }],
+    items: [
+      { label: 'User Management', path: '/users', icon: UserCog, roles: ['ADMIN'] },
+      { label: 'Settings', path: '/settings', icon: Settings, roles: ALL_ROLES },
+    ],
   },
 ]
 
