@@ -91,10 +91,10 @@ It is a monorepo: a Django REST API in `backend/` and a React staff web app in
 ## Database and migrations
 
 Development uses SQLite: `backend/db.sqlite3`, created by the first
-migration. PostgreSQL is used only when the project is deployed: install a
-PostgreSQL driver (`pip install "psycopg[binary]"`, not included in
-`requirements.txt` during development) and set `DATABASE_URL` (for example
-`postgres://user:password@host:5432/weighin`). No code changes are needed.
+migration. PostgreSQL is used only when the project is deployed: set
+`DATABASE_URL` (for example `postgres://user:password@host:5432/weighin`). The
+PostgreSQL driver is already in `requirements.txt`, and no code changes are
+needed.
 
 ```bash
 python manage.py migrate          # create or update the database tables
@@ -433,13 +433,71 @@ TOKEN=$(curl -s -X POST http://127.0.0.1:8000/api/v1/auth/login/   -H "Content-T
 curl -X POST http://127.0.0.1:8000/api/v1/deliveries/   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -d '{"farmer": 1, "crop": 1, "estimated_quantity": "4500", "delivery_location": "Zaria collection centre"}'
 ```
 
+## Deployment (Render)
+
+`render.yaml` describes the whole deployment as a Render Blueprint, all on the
+free plan:
+
+| Render resource | What it runs |
+|---|---|
+| `weighin-db` | PostgreSQL database |
+| `weighin-api` | The Django API with gunicorn. Each deploy installs dependencies, runs `collectstatic`, applies migrations and runs `ensure_superuser` |
+| `weighin` | The built frontend as a static site. It forwards `/api/*` to `weighin-api`, so the browser talks to one origin and no CORS setup is needed |
+
+### First deploy
+
+1. Push the repository to GitHub.
+2. In the Render Dashboard choose **New > Blueprint**, pick the repository and
+   apply it. Render asks for the first administrator's details (see below),
+   then creates the database and both services. It generates `SECRET_KEY` and
+   connects `DATABASE_URL` to the database.
+3. Check the API's URL on the `weighin-api` page. If it is not
+   `https://weighin-api.onrender.com` (Render adds a suffix when the name is
+   taken), change the `/api/*` rewrite destination in `render.yaml` to match.
+   Then push the change.
+4. Open the `weighin` site's URL and sign in as the administrator.
+
+### The first administrator
+
+Free Render services have no shell for `createsuperuser`, so every build runs
+`python manage.py ensure_superuser`. If no superuser exists, it creates an
+`ADMIN` superuser from these environment variables. If one already exists, it
+does nothing, so redeploys never change an existing account or its password.
+
+| Name | Purpose |
+|---|---|
+| `DJANGO_SUPERUSER_EMAIL` | Sign-in email |
+| `DJANGO_SUPERUSER_PASSWORD` | Password; must pass the same password rules as any account |
+| `DJANGO_SUPERUSER_FIRST_NAME` | First name |
+| `DJANGO_SUPERUSER_LAST_NAME` | Last name |
+
+If no superuser exists and a variable is missing or the password is too weak,
+the build fails with a message naming the problem. Set or fix the variable on
+the `weighin-api` **Environment** page and redeploy. Once the administrator
+exists, you can delete the password variable.
+
+The administrator then creates the other staff accounts from the Users screen.
+The Django admin is at `https://<weighin-api URL>/admin/` and Swagger UI is at
+`https://<weighin site URL>/api/docs/`.
+
+### Free plan limits
+
+- The API sleeps after 15 minutes without requests. The first request after
+  that takes about a minute, so open the site shortly before a demo.
+- The free database expires 30 days after it is created. To keep the site
+  running, delete `weighin-db` in the Dashboard, then sync the Blueprint again
+  to create a new one. Then redeploy `weighin-api`: the build runs the
+  migrations and creates the administrator again (set the password variable
+  again first if you deleted it). All data is lost.
+- The free database holds 1 GB and has no backups.
+
 ## Project layout
 
 | Path | Contents |
 |---|---|
 | `config/` | Settings, root URLs, WSGI/ASGI |
 | `common/` | Shared error handler, pagination and reference numbers |
-| `accounts/` | Users, roles, JWT authentication, `seed_demo` |
+| `accounts/` | Users, roles, JWT authentication, `seed_demo`, `ensure_superuser` |
 | `farmers/` | Farmer registry |
 | `agriculture/` | Crop catalogue |
 | `deliveries/` | Deliveries, status history, weighing, quality assessment, returns |
