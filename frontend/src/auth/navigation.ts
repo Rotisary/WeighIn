@@ -1,6 +1,7 @@
 import {
   Boxes,
   ClipboardCheck,
+  FileText,
   LayoutDashboard,
   Receipt,
   Scale,
@@ -39,7 +40,10 @@ export const PROCUREMENT_ROLES: readonly Role[] = ['ADMIN', 'RECEIVING_OFFICER']
 export const NAVIGATION: NavSection[] = [
   {
     label: 'Overview',
-    items: [{ label: 'Dashboard', path: '/', icon: LayoutDashboard, roles: ALL_ROLES }],
+    items: [
+      { label: 'Dashboard', path: '/', icon: LayoutDashboard, roles: ALL_ROLES },
+      { label: 'Reports', path: '/reports', icon: FileText, roles: ['ADMIN'] },
+    ],
   },
   {
     label: 'Procurement',

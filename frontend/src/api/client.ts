@@ -16,6 +16,8 @@ export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   query?: Record<string, QueryValue>
   body?: unknown
+  /** `blob` for file downloads (for example the CSV export); JSON otherwise. */
+  responseType?: 'json' | 'blob'
 }
 
 /** Every failed request becomes one ApiError, shaped like the backend's error body. */
@@ -110,7 +112,7 @@ function isUnauthorized(error: unknown): boolean {
 }
 
 async function send<T>(path: string, options: RequestOptions, withToken: boolean): Promise<T> {
-  const { method = 'GET', query, body } = options
+  const { method = 'GET', query, body, responseType = 'json' } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
@@ -136,6 +138,9 @@ async function send<T>(path: string, options: RequestOptions, withToken: boolean
   }
   if (response.status === 204) {
     return undefined as T
+  }
+  if (responseType === 'blob') {
+    return (await response.blob()) as T
   }
   return (await response.json()) as T
 }

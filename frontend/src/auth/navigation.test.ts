@@ -29,7 +29,7 @@ function labels(sections: NavSection[]) {
 describe('navigationFor', () => {
   it('follows decision 21 for the pages built so far', () => {
     expect(labels(navigationFor('ADMIN'))).toEqual([
-      'Overview: Dashboard',
+      'Overview: Dashboard, Reports',
       'Procurement: Farmers, Crop Types, Deliveries',
       'Quality Control: Weighing, Quality Assessments',
       'Warehouse: Warehouses, Inventory',

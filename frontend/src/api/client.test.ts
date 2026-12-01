@@ -284,3 +284,26 @@ describe('apiRequest authentication', () => {
     expect(onExpired).not.toHaveBeenCalled()
   })
 })
+
+describe('apiRequest file downloads', () => {
+  it('returns a blob with the bearer token when asked for one', async () => {
+    setTokens({ access: 'access-1', refresh: 'refresh-1' })
+    const fetchMock = mockFetch(new Response('delivery_reference\nDEL-2026-00001\n', { status: 200 }))
+
+    const blob = await apiRequest<Blob>('/reports/deliveries/export/', { query: { crop: 1 }, responseType: 'blob' })
+
+    expect(await blob.text()).toBe('delivery_reference\nDEL-2026-00001\n')
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/v1/reports/deliveries/export/?crop=1')
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer access-1')
+  })
+
+  it('still turns an error body into an ApiError', async () => {
+    mockFetch(jsonResponse(400, { error: { code: 'validation_error', message: 'Invalid input.', details: { date_from: ['Enter a valid date.'] } } }))
+
+    const error = await catchApiError(apiRequest('/reports/deliveries/export/', { responseType: 'blob' }))
+
+    expect(error.status).toBe(400)
+    expect(error.details).toEqual({ date_from: ['Enter a valid date.'] })
+  })
+})

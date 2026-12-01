@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router'
 
 import { AuthProvider } from '@/auth/AuthProvider'
 import { RequireAuth } from '@/auth/RequireAuth'
@@ -24,6 +24,7 @@ import NotFoundPage from '@/pages/NotFoundPage'
 import NewPaymentPage from '@/pages/payments/NewPaymentPage'
 import PaymentDetailPage from '@/pages/payments/PaymentDetailPage'
 import PaymentListPage from '@/pages/payments/PaymentListPage'
+import ReportsPage from '@/pages/reports/ReportsPage'
 import SettingsPage from '@/pages/SettingsPage'
 import { EditUserPage, NewUserPage } from '@/pages/users/UserFormPage'
 import UserListPage from '@/pages/users/UserListPage'
@@ -135,6 +136,8 @@ const router = createBrowserRouter([
                   },
                   { path: '/inventory', element: <InventoryPage />, handle: crumb('Warehouse', 'Inventory') },
                   { path: '/payments', element: <PaymentListPage />, handle: crumb('Finance', 'Farmer Payments') },
+                  { path: '/reports', element: <Navigate to="/reports/deliveries" replace /> },
+                  { path: '/reports/:report', element: <ReportsPage />, handle: crumb('Overview', 'Reports') },
                   { path: '/users', element: <UserListPage />, handle: crumb('System', 'User Management') },
                   { path: '/users/new', element: <NewUserPage />, handle: crumb('System', 'User Management', 'Add') },
                   { path: '/users/:id/edit', element: <EditUserPage />, handle: crumb('System', 'User Management', 'Edit') },

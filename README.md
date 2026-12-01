@@ -315,7 +315,10 @@ The sidebar shows only the pages your role can use, and Settings lets you change
 your password. Every role lands on its Dashboard: administrators see the totals,
 charts (deliveries over time, status distribution, quantity by crop) for a
 chosen period, recent deliveries and recent activity; receiving officers and
-quality inspectors see counts and recent rows from their own work queues. Under Procurement, administrators register, edit and deactivate
+quality inspectors see counts and recent rows from their own work queues.
+Administrators also get Reports: the delivery report (date range, farmer, crop
+and status filters, with "Export CSV" for every matching row), the payment
+report with its outstanding and completed totals, and the inventory report. Under Procurement, administrators register, edit and deactivate
 farmers and crop types (a farmer's page also shows their totals and delivery and
 payment history); receiving officers can look up active farmers and crops.
 Deliveries lists what each role may see; receiving officers register deliveries

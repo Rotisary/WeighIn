@@ -47,7 +47,8 @@ const COLUMNS: Column<InventoryLine>[] = [
   { key: 'quantity', header: 'Stored quantity', align: 'right', cell: (line) => formatKg(line.total_quantity) },
 ]
 
-export default function InventoryPage() {
+/** Stock per warehouse, grouped by crop, with warehouse and crop filters (also the Reports inventory tab). */
+export function InventoryReport() {
   const list = useListParams(FILTERS)
   const inventory = useInventoryReport(list.query)
   const warehouses = useWarehouses({ page_size: 100 })
@@ -116,10 +117,6 @@ export default function InventoryPage() {
 
   return (
     <>
-      <PageHeader
-        title="Inventory"
-        description="Produce in storage, by crop and warehouse. Rejected and returned deliveries are never counted."
-      />
       <section className="rounded-xl border bg-card shadow-xs">
         <ListToolbar>
           <FilterSelect
@@ -139,6 +136,18 @@ export default function InventoryPage() {
         <FilterChips chips={chips} onClearAll={list.clearAll} />
       </section>
       {body}
+    </>
+  )
+}
+
+export default function InventoryPage() {
+  return (
+    <>
+      <PageHeader
+        title="Inventory"
+        description="Produce in storage, by crop and warehouse. Rejected and returned deliveries are never counted."
+      />
+      <InventoryReport />
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { Boxes, ClipboardCheck, PackagePlus, Receipt, Truck, UserPlus, Wallet, Warehouse } from 'lucide-react'
+import { Boxes, ClipboardCheck, FileText, PackagePlus, Receipt, Truck, UserPlus, Wallet, Warehouse } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -194,6 +194,7 @@ export default function AdminDashboard() {
             { label: 'Create payment', icon: Receipt, to: '/payments/new' },
             { label: 'Record intake', icon: PackagePlus, to: '/deliveries?status=ACCEPTED' },
             { label: 'Inventory', icon: Boxes, to: '/inventory' },
+            { label: 'Delivery report', icon: FileText, to: '/reports/deliveries' },
           ]}
         />
       </div>
